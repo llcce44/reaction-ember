@@ -1,0 +1,14 @@
+{
+  "extName": {
+    "message": "荧火 Reaction：同步复现，不搬运原片",
+    "description": "扩展名称。显示在 Chrome 应用商店和 chrome://extensions。最多 75 字符。不得出现任何法律结论性措辞（「无版权」「完全合法」「零风险」）。"
+  },
+  "extDesc": {
+    "message": "录下你的操作时间线和解说，观众在原视频页面同步重现。不搬运原片画面。",
+    "description": "简短描述。显示在名称下方。最多 132 字符。"
+  },
+  "extActionTitle": {
+    "message": "荧火 Reaction",
+    "description": "工具栏按钮的悬停提示。"
+  }
+}

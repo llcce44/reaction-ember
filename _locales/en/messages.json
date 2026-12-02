@@ -1,0 +1,14 @@
+{
+  "extName": {
+    "message": "Reaction Ember: Sync Reactions Without Reuploading",
+    "description": "Extension name. Shown in the Chrome Web Store and on chrome://extensions. Max 75 characters. Must not claim any legal outcome (no \"copyright-free\", \"legal\", \"risk-free\")."
+  },
+  "extDesc": {
+    "message": "Record your reaction's timeline and voice. Viewers replay it in sync on the original video page — no footage reuploaded.",
+    "description": "Short description. Shown under the name in the store and on chrome://extensions. Max 132 characters."
+  },
+  "extActionTitle": {
+    "message": "Reaction Ember",
+    "description": "Toolbar button tooltip."
+  }
+}

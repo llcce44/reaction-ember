@@ -1,0 +1,588 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<style>
+  :root{
+    --bg:#14110f;--panel:#1f1b18;--panel-2:#262019;--field:#191512;--line:#332c27;
+    --ink:#f4ede4;--muted:#9a8e82;--placeholder:#6f645b;
+    --acc:#e8743b;--acc-ink:#1a1310;--acc-text:#e8743b;--acc-tint:rgba(232,116,59,0.14);
+    --warn:#d4564b;--ember:#FFE105;--ok:#6fae5e;--shadow:none;
+  }
+  [data-theme="light"]{
+    --bg:#FBF4E9;--panel:#FFFFFF;--panel-2:#FBF4E9;--field:#FBF4E9;--line:#ECDFCC;
+    --ink:#2A1F18;--muted:#6B5A48;--placeholder:#8A7A6A;
+    --acc:#C4451C;--acc-ink:#FFF6EC;--acc-text:#A83309;--acc-tint:rgba(224,83,28,0.10);
+    --warn:#C4402F;--ember:#FFE105;--ok:#4f7d43;--shadow:0 1px 2px rgba(42,31,24,0.06);
+  }
+  @media (prefers-color-scheme: light){
+    :root:not([data-theme]){
+      --bg:#FBF4E9;--panel:#FFFFFF;--panel-2:#FBF4E9;--field:#FBF4E9;--line:#ECDFCC;
+      --ink:#2A1F18;--muted:#6B5A48;--placeholder:#8A7A6A;
+      --acc:#C4451C;--acc-ink:#FFF6EC;--acc-text:#A83309;--acc-tint:rgba(224,83,28,0.10);
+      --warn:#C4402F;--ember:#FFE105;--ok:#4f7d43;--shadow:0 1px 2px rgba(42,31,24,0.06);
+    }
+  }
+  *{box-sizing:border-box}
+  body{margin:0;width:380px;background:var(--bg);color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+    font-size:13px;line-height:1.6}
+  .topbar{position:relative;overflow:hidden;padding:13px 15px;display:flex;align-items:center;gap:9px;border-bottom:1px solid var(--line)}
+  .brand{font-size:15px;font-weight:600;letter-spacing:-0.015em;color:var(--ink);
+    font-family:'Familjen Grotesk',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;display:inline-flex;align-items:baseline}
+  .brand .wm-i{position:relative;display:inline-block;line-height:1}
+  .brand .wm-dot{position:absolute;left:50%;bottom:0.6em;transform:translateX(-50%);width:0.15em;height:0.15em;border-radius:50%;background:#FFE105}
+  .brand .wm-sun{width:0.68em;height:0.68em;margin:0 0.02em;flex:none;color:var(--acc-text);transform:translateY(0.09em)}
+  .brand .wm-ember{color:var(--acc-text)}
+  .brand-cn{font-size:15px;line-height:1;color:var(--ink);display:inline-flex;align-items:center;gap:0.28em;
+    font-family:'Familjen Grotesk',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif}
+  .brand-cn .yh{height:0.95em;width:auto;display:inline-block}
+  .brand-cn .yh .huo{fill:var(--acc-text)}
+  .brand-cn .re-cn__lat{font-weight:600;font-size:1em;letter-spacing:-0.015em;line-height:1;display:inline-flex;align-items:baseline}
+  .brand-cn .re-cn__sun{width:0.68em;height:0.68em;margin:0 0.02em;flex:none;color:var(--acc-text);transform:translateY(0.09em)}
+  .brand-cn{display:none}
+  html[lang^="zh"] .brand-cn{display:inline-flex}
+  html[lang^="zh"] #brandWm{display:none}
+  .topbtns{margin-left:auto;display:flex;align-items:center;gap:6px}
+  .iconbtn{width:27px;height:27px;border-radius:8px;border:1px solid var(--line);background:none;
+    display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--muted);padding:0;margin:0}
+  .iconbtn:hover{color:var(--acc-text);border-color:var(--acc)}
+  .iconbtn.txt{font-size:11px;font-weight:600;width:auto;padding:0 8px}
+  .body{padding:15px;display:flex;flex-direction:column;gap:13px}
+  h1{font-size:14px;margin:0 0 2px}
+  .sub{color:var(--muted);font-size:11px;margin:0}
+  .badge{display:inline-block;padding:2px 7px;border-radius:5px;font-size:10px;background:var(--panel-2);color:var(--muted);margin-left:6px;
+   white-space:nowrap;flex:none}
+  .badge.live{background:var(--acc);color:var(--acc-ink)}
+  .badge.pause{background:var(--warn);color:#fff}
+  .badge.play{background:var(--acc);color:var(--acc-ink)}
+  button{width:100%;background:var(--panel-2);color:var(--ink);border:1px solid var(--line);
+    border-radius:10px;padding:9px;font:inherit;font-size:12.5px;cursor:pointer;margin-bottom:6px;transition:background .15s,border-color .15s}
+  button:hover:not(:disabled){border-color:var(--acc)}
+  button:disabled{opacity:.4;cursor:not-allowed}
+  button.rec{border-color:var(--acc);color:var(--acc-text)}
+  button.rec.active{background:var(--acc);color:var(--acc-ink)}
+  button.primary{background:var(--acc);color:var(--acc-ink);border-color:var(--acc);font-weight:600}
+  button.play{border-color:var(--acc);color:var(--acc-text)}
+  .half{display:flex;gap:6px}
+  .half button{margin-bottom:6px}
+  .stat{display:flex;justify-content:space-between;font-size:11px;padding:3px 0;border-bottom:1px solid var(--line)}
+  .stat b{color:var(--acc-text);font-variant-numeric:tabular-nums}
+  .stat.drift b{color:var(--warn)}
+  textarea{width:100%;height:74px;background:var(--field);color:var(--ink);border:1px solid var(--line);
+    border-radius:10px;padding:8px;font-family:ui-monospace,monospace;font-size:11px;resize:vertical;margin-top:6px}
+  textarea::placeholder{color:var(--placeholder)}
+  label{font-size:11px;color:var(--muted);display:flex;align-items:center;gap:6px;margin:6px 0}
+  input[type=number],input[type=text]{background:var(--field);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:6px 9px;font:inherit}
+  input::placeholder{color:var(--placeholder)}
+  .row{display:flex;gap:6px;align-items:center}
+  .warn{color:var(--warn);font-size:10px;margin-top:3px;line-height:1.4}
+  .warn:empty{margin:0}
+  .ok{color:var(--ok)}
+  hr{border:none;border-top:1px solid var(--line);margin:12px 0}
+  h2{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:10px 0 6px}
+  .card{background:var(--panel-2);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:7px}
+  .fieldLabel{font-size:11.5px;color:var(--muted);display:flex;align-items:center;gap:6px;margin-bottom:6px}
+  .shieldNote{font-size:11.5px;line-height:1.6;color:var(--muted);display:flex;align-items:flex-start;gap:7px}
+  .tabs{display:grid;grid-template-columns:repeat(4,1fr);border-bottom:1px solid var(--line)}
+  .tab{display:flex;flex-direction:column;align-items:center;gap:4px;padding:9px 0;font-size:11.5px;
+    color:var(--muted);cursor:pointer;user-select:none;border:none;background:none;margin:0;border-radius:0;transition:color .12s,box-shadow .12s;width:auto}
+  .tab:hover{color:var(--ink)}
+  .tab.active{color:var(--acc-text);box-shadow:inset 0 -2px 0 var(--acc);font-weight:600}
+  .tab.active span{font-weight:600}
+  .sect{display:none}
+  .sect.tab-active{display:block}
+  .sect .sectHead{display:none}
+  @media (prefers-reduced-motion: reduce){*{transition:none !important}}
+  #feedbackLink:hover{color:var(--acc-text) !important;text-decoration:none !important}
+  #feedbackLink:hover span{text-decoration:underline}
+  .helpQ{display:inline-flex;align-items:center;justify-content:center;width:15px;height:15px;border-radius:50%;
+    border:1px solid var(--line);color:var(--muted);font-size:10px;font-weight:700;cursor:pointer;flex:none;
+    vertical-align:middle;margin-left:5px;line-height:1;user-select:none;transition:all .15s}
+  .helpQ:hover{border-color:var(--acc);color:var(--acc-text)}
+  .helpQ.on{background:var(--acc);color:var(--acc-ink);border-color:var(--acc)}
+  .helpBody{display:none;background:var(--acc-tint);border-radius:9px;padding:9px 11px;font-size:11px;
+    line-height:1.6;color:var(--muted);margin:6px 0 9px}
+  .helpBody.show{display:block}
+  .vcOpt.on{border-color:var(--acc);color:var(--acc-text);background:var(--acc-tint)}
+  .helpBody b{color:var(--ink)}
+  .labelRow{display:flex;align-items:center;font-size:11px;margin-bottom:4px}
+</style>
+<link rel="stylesheet" href="audio-devices.css">
+</head>
+<body>
+  <svg style="display:none" aria-hidden="true">
+
+    <symbol id="i-mic" viewBox="0 0 16 16"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="6.1" y="2.2" width="3.8" height="7" rx="1.9"/><path d="M3.9 7.6a4.1 4.1 0 0 0 8.2 0"/><path d="M8 11.7v2.1"/></g></symbol>
+    <symbol id="i-mic-off" viewBox="0 0 16 16"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="6.1" y="2.2" width="3.8" height="7" rx="1.9"/><path d="M4 7.6a4 4 0 0 0 8 0M8 11.6v2.2M2.6 2.6l10.8 10.8"/></g></symbol>
+    <symbol id="i-headphones" viewBox="0 0 16 16"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2.8 10.2V8.4a5.2 5.2 0 0 1 10.4 0v1.8"/><rect x="2.4" y="9.4" width="3" height="4.2" rx="1.1"/><rect x="10.6" y="9.4" width="3" height="4.2" rx="1.1"/></g></symbol>
+    <symbol id="i-speaker" viewBox="0 0 16 16"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3.2 4.8 6H2.6v4h2.2L8 12.8z"/><path d="M10.6 6.2a2.6 2.6 0 0 1 0 3.6M12.4 4.5a5 5 0 0 1 0 7"/></g></symbol>
+    <symbol id="i-monitor" viewBox="0 0 16 16"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2.2" y="3.4" width="11.6" height="7.6" rx="1.4"/><path d="M6 13.4h4"/></g></symbol>
+    <symbol id="i-caret" viewBox="0 0 16 16"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4.4 6.4 8 10l3.6-3.6"/></g></symbol>
+    <symbol id="i-check" viewBox="0 0 16 16"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.6 6.2 11.8 13 5"/></g></symbol>
+    <symbol id="i-sync" viewBox="0 0 16 16"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3.2 7.2a4.8 4.8 0 0 1 8.2-2.6"/><path d="M12.8 8.8a4.8 4.8 0 0 1-8.2 2.6"/><path d="M11.6 2.4v2.6H9M4.4 13.6V11h2.6"/></g></symbol>
+    <symbol id="i-x" viewBox="0 0 16 16"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4l8 8M12 4l-8 8"/></g></symbol>
+    <symbol id="i-wave" viewBox="0 0 16 16"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2 8h1.2M5.2 5.2v5.6M8 3.4v9.2M10.8 5.8v4.4M13.6 7.2v1.6"/></g></symbol>
+    <symbol id="wm-sun-o" viewBox="0 0 16 16">
+      <g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M3.76 12.24A6 6 0 1 1 12.24 12.24"></path>
+        <path d="M3.76 12.24q2.12 -1.9 4.24 0t4.24 0"></path>
+      </g>
+    </symbol>
+  </svg>
+
+  <div class="topbar">
+    <div data-bub style="position:absolute;left:47%;top:38px;width:5px;height:5px;border-radius:50%;background:rgba(251,217,166,0.26);pointer-events:none;animation:re-bub-s 4.6s linear -0.5s infinite"></div>
+    <div data-bub style="position:absolute;left:60%;top:42px;width:4px;height:4px;border-radius:50%;background:rgba(251,217,166,0.26);pointer-events:none;animation:re-bub-s 3.8s linear -1.9s infinite"></div>
+    <div data-bub style="position:absolute;left:72%;top:39px;width:4px;height:4px;border-radius:50%;background:rgba(251,217,166,0.26);pointer-events:none;animation:re-bub-s 5.2s linear -2.8s infinite"></div>
+    <svg width="30" height="30" viewBox="0 0 160 160" style="flex:none" role="img" aria-label="Reaction Ember">
+      <defs>
+        <clipPath id="lg-fr"><rect width="160" height="160" rx="34"/></clipPath>
+        <radialGradient id="lg-sun" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#F58220"/><stop offset="52%" stop-color="#FBA055" stop-opacity="0.94"/><stop offset="100%" stop-color="#FBA055" stop-opacity="0"/></radialGradient>
+        <linearGradient id="lg-fin" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#E8531C"/><stop offset="35%" stop-color="#E8531C" stop-opacity="0.74"/><stop offset="100%" stop-color="#E8531C" stop-opacity="0.26"/></linearGradient>
+        <linearGradient id="lg-dorsal" gradientUnits="userSpaceOnUse" x1="-6" y1="-11" x2="1" y2="-31"><stop offset="0%" stop-color="#E8531C"/><stop offset="38%" stop-color="#E8531C" stop-opacity="0.78"/><stop offset="100%" stop-color="#E8531C" stop-opacity="0.32"/></linearGradient>
+      </defs>
+      <g clip-path="url(#lg-fr)">
+        <circle cx="80" cy="80" r="71" fill="url(#lg-sun)"/>
+        <g>
+          <animateTransform attributeName="transform" type="translate" values="0 -2.4;0 2.4;0 -2.4" dur="4.2s" calcMode="spline" keySplines="0.4 0 0.6 1;0.4 0 0.6 1" repeatCount="indefinite"/>
+          <g transform="translate(80,76) scale(1.32)">
+            <path d="M9 0c6-13 17-20 25-21 3 14 3 28 0 42-8-2-19-8-25-21z" fill="url(#lg-fin)" fill-opacity="0.55" transform="rotate(-12 9 0)">
+              <animateTransform attributeName="transform" type="rotate" additive="sum" values="-6 9 0;6 9 0;-6 9 0" dur="2.1s" calcMode="spline" keySplines="0.4 0 0.6 1;0.4 0 0.6 1" repeatCount="indefinite"/>
+            </path>
+            <path d="M-12 -13C-9 -24 -4 -29 0 -29C3 -25 5 -16 4 -6C1 -11 -4 -12 -12 -13Z" fill="url(#lg-dorsal)">
+              <animateTransform attributeName="transform" type="rotate" values="-4 -12 -13;5 -12 -13;-4 -12 -13" dur="2.6s" calcMode="spline" keySplines="0.4 0 0.6 1;0.4 0 0.6 1" repeatCount="indefinite"/>
+            </path>
+            <path d="M-32 0c5-12 17-18 29-16 8 2 12 8 14 16-11 21-32 21-43 0z" fill="#E8531C"/>
+            <path d="M-21 7C-19 14 -15 18 -9 19C-11 14 -13 10 -16 8Z" fill="#E8531C">
+              <animateTransform attributeName="transform" type="rotate" values="-8 -22 7;10 -22 7;-8 -22 7" dur="1.1s" calcMode="spline" keySplines="0.4 0 0.6 1;0.4 0 0.6 1" repeatCount="indefinite"/>
+            </path>
+            <path d="M9 0c6-13 17-20 25-21 3 14 3 28 0 42-8-2-19-8-25-21z" fill="url(#lg-fin)" transform="rotate(17 9 0)">
+              <animateTransform attributeName="transform" type="rotate" additive="sum" values="7 9 0;-7 9 0;7 9 0" dur="1.6s" calcMode="spline" keySplines="0.4 0 0.6 1;0.4 0 0.6 1" repeatCount="indefinite"/>
+            </path>
+            <g transform="translate(-23,-1)"><g>
+              <animateTransform attributeName="transform" type="scale" values="1 1;1 1;1 0.08;1 1;1 0.08;1 1;1 1" keyTimes="0;0.325;0.348;0.371;0.394;0.417;1" dur="3.6s" repeatCount="indefinite"/>
+              <circle r="3" fill="#FFE105"/>
+            </g></g>
+          </g>
+        </g>
+        <g fill="#FDF0DA">
+          <circle cx="56" cy="120" r="2.6"><animate attributeName="cy" from="132" to="82" dur="4.2s" repeatCount="indefinite"/><animate attributeName="opacity" values="0;0.85;0.85;0" keyTimes="0;0.15;0.78;1" dur="4.2s" repeatCount="indefinite"/></circle>
+          <circle cx="104" cy="120" r="2"><animate attributeName="cy" from="140" to="86" dur="5.2s" begin="1.6s" repeatCount="indefinite"/><animate attributeName="opacity" values="0;0.75;0.75;0" keyTimes="0;0.15;0.78;1" dur="5.2s" begin="1.6s" repeatCount="indefinite"/></circle>
+        </g>
+        <g fill="none" stroke="#FDF0DA" stroke-linecap="round">
+          <g><animateTransform attributeName="transform" type="translate" from="0 0" to="80 0" dur="3.6s" repeatCount="indefinite"/><path d="M-160 80q20 -13 40 0t40 0t40 0t40 0t40 0t40 0t40 0t40 0t40 0t40 0t40 0t40 0t40 0t40 0" stroke-width="4.6" stroke-opacity="0.92"/></g>
+          <g><animateTransform attributeName="transform" type="translate" values="-4 0;4 0;-4 0" dur="4.4s" calcMode="spline" keySplines="0.4 0 0.6 1;0.4 0 0.6 1" repeatCount="indefinite"/><path d="M26 96h26M96 96h30" stroke-width="3.4" stroke-opacity="0.5"/></g>
+          <g><animateTransform attributeName="transform" type="translate" values="5 0;-5 0;5 0" dur="5.6s" calcMode="spline" keySplines="0.4 0 0.6 1;0.4 0 0.6 1" repeatCount="indefinite"/><path d="M48 108h34M100 108h18" stroke-width="3" stroke-opacity="0.3"/></g>
+          <g><animateTransform attributeName="transform" type="translate" values="-3 0;3 0;-3 0" dur="6.8s" calcMode="spline" keySplines="0.4 0 0.6 1;0.4 0 0.6 1" repeatCount="indefinite"/><path d="M62 119h24" stroke-width="2.6" stroke-opacity="0.18"/></g>
+        </g>
+      </g>
+    </svg>
+    <div style="display:flex;flex-direction:column;gap:1px;min-width:0">
+      <div style="display:flex;align-items:center;gap:8px;min-width:0;flex-wrap:nowrap">
+        <div class="brand" id="brandWm" role="img" aria-label="Reaction Ember">React<span class="wm-i" aria-hidden="true">ı<span class="wm-dot"></span></span><svg class="wm-sun" viewBox="0 0 16 16" aria-hidden="true"><use href="#wm-sun-o" width="16" height="16"></use></svg>n&nbsp;<span class="wm-ember">Ember</span></div>
+        <div class="brand-cn" id="brandWmCn" role="img" aria-label="荧火 Reaction"><svg class="yh" viewBox="0 0 2080 1091" aria-hidden="true"><defs><clipPath id="yhdc"><path d="M233 624C209 687 165 757 114 801L215 856C268 809 306 733 334 666ZM758 627C732 683 683 758 646 805L743 848C781 803 829 737 870 672Z"/></clipPath></defs><path d="M71 431V629H188V536H808V622H930V431ZM611 150V221H391V150H267V221H57V326H267V402H391V326H611V402H734V326H946V221H734V150ZM451 557C420 819 298 935 27 975C49 999 82 1056 94 1087C303 1049 431 969 506 823C583 962 703 1045 903 1082C918 1048 950 997 976 970C745 939 620 844 558 677C566 645 572 611 577 575Z" fill="currentColor"/><path d="M233 624C209 687 165 757 114 801L215 856C268 809 306 733 334 666ZM758 627C732 683 683 758 646 805L743 848C781 803 829 737 870 672Z" fill="#FFE105" clip-path="url(#yhdc)" stroke="currentColor" stroke-width="70"/><path class="huo" d="M187 349C166 450 125 554 69 625L189 680C246 608 282 490 306 386ZM797 349C773 440 727 558 686 634L791 678C834 608 886 497 930 398ZM430 158C427 508 449 830 35 989C68 1015 104 1060 119 1091C325 1007 435 881 494 732C571 907 690 1024 894 1082C910 1048 946 995 973 969C727 913 602 762 545 536C563 416 564 287 565 158Z" transform="translate(1080,0)"/></svg><span class="re-cn__lat" aria-hidden="true">Reacti<svg class="re-cn__sun" viewBox="0 0 16 16"><use href="#wm-sun-o" width="16" height="16"></use></svg>n</span></div>
+        <span class="badge" id="mode" style="margin:0">待机</span>
+        <span id="recTime" style="font-size:11px;color:var(--acc-text);font-variant-numeric:tabular-nums;white-space:nowrap;flex:none"></span>
+      </div>
+      <p class="sub" id="ctx" data-i18n="ctx_detecting" style="margin:0;font-size:10.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">检测页面中…</p>
+    </div>
+    <div class="topbtns">
+      <button class="iconbtn txt" id="langBtn" title="中/EN">EN</button>
+      <button class="iconbtn" id="searchSiteBtn" title="打开搜索站">
+        <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="7" cy="7" r="4.6"/><path d="M10.6 10.6 14 14"/></svg>
+      </button>
+      <button class="iconbtn" id="themeBtn" title="切换主题" aria-label="切换主题"></button>
+    </div>
+  </div>
+
+  <div id="topNotice" style="padding:6px 15px 0"></div>
+
+  <div class="body" style="padding-top:0">
+  <div class="tabs" style="margin:0 -15px 0">
+    <button class="tab" data-tab="sectWatch"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.76 12.24A6 6 0 1 1 12.24 12.24"/><path d="M6.5 5.4 11 8 6.5 10.6z" fill="currentColor" stroke="none"/><path d="M3.76 12.24q2.12 -1.9 4.24 0t4.24 0"/></svg><span data-i18n="tab_watch">复现</span></button>
+    <button class="tab" data-tab="sectRec"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><circle cx="8" cy="8" r="6"/><circle cx="8" cy="8" r="2.6" fill="currentColor" stroke="none"/></svg><span data-i18n="tab_rec">录制</span></button>
+    <button class="tab" data-tab="sectEdit"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="4.2" cy="12.1" r="1.9"/><circle cx="11.8" cy="12.1" r="1.9"/><path d="M5.7 10.7 12.3 2.4"/><path d="M10.3 10.7 3.7 2.4"/></svg><span data-i18n="tab_edit">剪辑</span></button>
+    <button class="tab" data-tab="sectUpload"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.08 9.91a2.91 2.91 0 0 1 .39-5.77 3.92 3.92 0 0 1 7.4 1.18 2.69 2.69 0 0 1 .45 4.6"/><path d="M8.22 13.94V7.16M5.87 9.51 8.22 7.1l2.35 2.41"/></svg><span data-i18n="tab_upload">上传</span></button>
+  </div>
+
+  <div class="sect" id="sectRec">
+    <h2 class="sectHead" data-target="recBody">▾ 录制端 (Reactioner)</h2>
+    <div class="sectBody" id="recBody">
+      <div class="shieldNote" style="margin-bottom:10px;color:var(--acc-text)">
+        <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" style="flex:none;margin-top:2px" aria-hidden="true"><path d="M3 9.5V8a5 5 0 0 1 10 0v1.5"/><path d="M2.5 9.5h2v3.5h-2zM11.5 9.5h2v3.5h-2z" fill="currentColor" stroke="none"/><rect x="2.5" y="9.5" width="2" height="3.5" rx="1"/><rect x="11.5" y="9.5" width="2" height="3.5" rx="1"/></svg>
+        <span data-i18n="rec_headphoneNote">建议佩戴耳机录制。否则麦克风会录入外放的原片声音,既可能录入版权内容,复现时也会与原片声音重叠。</span>
+      </div>
+      <div id="micPermCard" class="re-perm" style="display:none;margin-bottom:10px">
+        <div class="badge"><svg class="ico ico-17" aria-hidden="true"><use href="#i-mic-off"/></svg></div>
+        <div class="title" id="micPermTitle"></div>
+        <div class="body" id="micPermBody"></div>
+        <div class="re-steps" id="micPermSteps" style="display:none">
+          <div class="h" id="micPermStepsHead"></div>
+          <div class="re-step"><span class="n">1</span><span id="micPermStep1"></span></div>
+          <div class="re-step"><span class="n">2</span><span id="micPermStep2"></span></div>
+          <div class="re-step"><span class="n">3</span><span id="micPermStep3"></span></div>
+        </div>
+        <button type="button" class="re-btn-primary" id="micPermBtn"><svg class="ico ico-13" aria-hidden="true"><use href="#i-mic"/></svg><span id="micPermBtnTxt"></span></button>
+      </div>
+      <div id="micPick" style="display:flex;flex-direction:column;gap:7px;margin-bottom:10px">
+        <div class="re-label"><svg class="ico" aria-hidden="true"><use href="#i-mic"/></svg><span data-i18n="rec_micLabel">麦克风</span><span class="aside mono" id="micCount"></span></div>
+        <div id="micMissing" class="re-label" style="display:none;color:var(--warn)"></div>
+        <div class="re-select">
+          <button type="button" class="re-select-btn" id="micSelBtn" aria-haspopup="listbox" aria-expanded="false"><svg class="ico ico-13 lead" aria-hidden="true"><use href="#i-mic"/></svg><span class="name"></span><svg class="ico ico-13 caret" aria-hidden="true"><use href="#i-caret"/></svg></button>
+          <div class="re-menu" id="micMenu" role="listbox" hidden></div>
+        </div>
+        <div class="re-card" id="micTestCard">
+          <div style="display:flex;align-items:center;gap:10px">
+            <span class="re-label" style="flex:none" data-i18n="rec_micTest">试音</span>
+            <div class="re-meter" id="micMeter"></div>
+            <span class="re-db" id="micDb">−60 dB</span>
+          </div>
+          <div class="re-label" data-i18n="rec_micTestHint">开口说两句,橙条在动就对了</div>
+        </div>
+      </div>
+      <div id="micAlert" class="re-alert" style="display:none;margin-bottom:10px">
+        <div class="head"><svg class="ico ico-15" aria-hidden="true"><use href="#i-mic-off"/></svg><span class="title" id="micAlertTitle"></span><button type="button" class="close" id="micAlertClose" aria-label="close"><svg class="ico ico-13" aria-hidden="true"><use href="#i-x"/></svg></button></div>
+        <div class="body" id="micAlertBody"></div>
+        <ul id="micAlertCauses"><li><span id="micCause1"></span></li><li><span id="micCause2"></span></li><li><span id="micCause3"></span></li></ul>
+        <div class="actions"><button type="button" class="re-btn-primary" id="micAlertSwitch"><svg class="ico ico-13" aria-hidden="true"><use href="#i-mic"/></svg><span id="micAlertSwitchTxt"></span></button><button type="button" class="re-btn-ghost" id="micAlertGo"></button></div>
+      </div>
+      <button id="recBtn" class="rec" data-i18n="rec_start">● 开始录制</button>
+      <div id="waveWrap" style="display:none;background:var(--field);border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin-bottom:8px">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
+          <span style="display:inline-flex;align-items:center;gap:6px;font-size:11px;color:var(--acc-text)">
+            <span id="waveRecDot" style="width:7px;height:7px;border-radius:50%;background:var(--warn);display:inline-block"></span>
+            <span data-i18n="rec_recording">录制中</span>
+          </span>
+          <span id="waveTime" style="font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums">0:00</span>
+        </div>
+        <canvas id="waveCanvas" width="340" height="46" style="width:100%;height:46px;display:block"></canvas>
+        <div class="re-check" id="micCheck" style="display:none;margin-top:8px">
+          <div class="row"><span id="micCheckTxt"></span><span class="count" id="micCheckCount"></span></div>
+          <div class="bar"><i id="micCheckBar"></i></div>
+        </div>
+      </div>
+      <div class="half">
+        <button id="pauseBtn" disabled data-i18n="rec_pause">⏸ 暂停录制</button>
+        <button id="resumeBtn" disabled data-i18n="rec_resume">▶ 继续录制</button>
+      </div>
+      <div id="micRecRow" style="display:none;flex-direction:column;gap:8px;margin:2px 0 8px">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px">
+          <span class="re-label"><svg class="ico" aria-hidden="true"><use href="#i-mic"/></svg><span data-i18n="rec_micLabel">麦克风</span></span>
+          <div class="re-select compact-wrap">
+            <button type="button" class="re-select-btn compact" id="micSelBtnC" aria-haspopup="listbox" aria-expanded="false"><svg class="ico ico-13 lead" aria-hidden="true"><use href="#i-mic"/></svg><span class="name"></span><svg class="ico ico-13 caret" aria-hidden="true"><use href="#i-caret"/></svg></button>
+            <div class="re-menu" id="micMenuC" role="listbox" hidden></div>
+          </div>
+        </div>
+        <div style="display:flex;align-items:center;justify-content:space-between">
+          <span class="re-label"><svg class="ico" aria-hidden="true"><use href="#i-wave"/></svg><span data-i18n="rec_sampleLabel">采样</span></span>
+          <span class="re-db" id="micSample"></span>
+        </div>
+      </div>
+      <div id="continueWarn" style="display:none;background:rgba(212,86,75,.12);border:1px solid var(--warn);border-radius:10px;padding:8px 10px;font-size:11px;line-height:1.55;color:var(--ink);margin:6px 0 6px"></div>
+      <div class="labelRow" style="justify-content:space-between;margin:2px 0 0">
+        <button id="continueBtn" style="flex:1;margin:0" data-i18n="rec_continue">↳ 接着上次录(需先粘贴/载入旧 JSON)</button>
+        <span class="helpQ" data-help="helpContinue" style="margin-left:8px">?</span>
+      </div>
+      <div id="replayingNote" style="display:none;font-size:10.5px;color:var(--warn);margin:2px 0 6px;line-height:1.5" data-i18n="msg_stopReplayFirst">当前标签页正在复现中。先停止复现,才能接着上次录。</div>
+      <div class="helpBody" id="helpContinue" data-i18n-html="rec_continueNote">续录说明:先在「复现」标签页的「高级:手动粘贴 JSON」框中粘贴此前的 reaction JSON(或录制完成后自动出现的 JSON),再回到此处点击「接着上次录」接续新的一段。(暂不支持直接使用 .reaction 链接续录)<br><b>注意:JSON 不含音频。</b>在其他设备上续录时,若仅携带 JSON,成品将仅含新录制的一段;如需保留此前的声音,请同时携带当时导出的音频文件。</div>
+      <button id="exportBtn" style="border-color:var(--acc);color:var(--acc-text)" data-i18n="rec_exportReaction">⬇ 导出 .reaction 文件(含音频+日志)</button>
+      <div id="exportNote" style="display:none;font-size:10.5px;color:var(--warn);margin:-2px 0 8px;line-height:1.5"></div>
+      <button id="exportVideoBtn" style="margin-top:6px" data-i18n="rec_exportVideo">⬇ 导出视频(可直接上传 YouTube / B站)</button>
+      <div class="row" id="videoCardRow" style="gap:9px;align-items:center;margin:0 0 8px">
+        <canvas id="videoCardPrev" width="320" height="180" style="width:96px;height:54px;flex:none;border-radius:6px;border:1px solid var(--line);background:#14110f"></canvas>
+        <div style="flex:1;min-width:0">
+          <div style="font-size:10.5px;color:var(--muted);margin-bottom:4px" data-i18n="rec_videoCardLabel">视频画面</div>
+          <div style="display:flex;gap:5px">
+            <button class="vcOpt" data-card="bi" style="flex:1;margin:0;font-size:10.5px;padding:4px 2px" data-i18n="rec_cardBi">双语说明卡</button>
+            <button class="vcOpt" data-card="single" style="flex:1;margin:0;font-size:10.5px;padding:4px 2px" data-i18n="rec_cardSingle">单语说明卡</button>
+            <button class="vcOpt" data-card="custom" style="flex:1;margin:0;font-size:10.5px;padding:4px 2px" data-i18n="rec_cardCustom">自选图片…</button>
+          </div>
+          <input type="file" id="videoCoverFile" accept="image/png,image/jpeg,image/webp" style="display:none">
+        </div>
+      </div>
+      <div class="row" style="gap:6px;margin-top:6px">
+        <button id="exportAudioBtn" style="flex:1;margin:0;font-size:11px;padding:6px" data-i18n="rec_exportAudio">⬇ 纯音频</button>
+        <button id="exportLogBtn" style="flex:1;margin:0;font-size:11px;padding:6px" data-i18n="rec_exportLog">⬇ 日志 JSON</button>
+        <span class="helpQ" data-help="helpExport" style="align-self:center">?</span>
+      </div>
+      <div class="helpBody" id="helpExport" data-i18n="rec_exportNote">双标签模式用:将录制时的「带音频的视频文件」发布到 B站/YouTube 作为 reaction 视频(B站和 YouTube 不支持纯音频发布,需配上画面),「日志 JSON」交给观看者粘贴。注意:若剪辑了音频或视频,日志时间轴将与发布的视频错位(对齐功能待开发),建议录制完成后直接发布,不做剪辑。</div>
+      <div id="exportProg" style="display:none;margin:0 0 6px">
+        <div style="height:6px;background:var(--line);border-radius:3px;overflow:hidden">
+          <div id="exportBar" style="height:100%;width:0%;background:var(--acc);transition:width .2s"></div>
+        </div>
+        <div id="exportTxt" style="font-size:10px;color:var(--muted);margin-top:3px" data-i18n="prepProgress">准备中…</div>
+      </div>
+      <div class="shieldNote" style="border-top:1px solid var(--line);padding-top:11px;margin-top:4px;color:var(--acc-text)">
+        <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" style="flex:none;margin-top:2px"><path d="M8 1.5v9M4.5 7.5 8 11l3.5-3.5M2.5 13.5h11"/></svg>
+        <span data-i18n-html="rec_keepBoth">如需在其他设备上续录,请同时保存<b>音频文件与日志 JSON</b> —— JSON 不含音频,仅凭 JSON 续录,成品将缺少这一段录音。</span>
+      </div>
+      <div class="shieldNote" style="border-top:1px solid var(--line);padding-top:11px;margin-top:4px">
+        <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" style="flex:none;margin-top:2px;color:var(--acc-text)" aria-hidden="true"><path d="M8 1.6 3 3.4v3.4c0 3 2.1 5.8 5 6.9 2.9-1.1 5-3.9 5-6.9V3.4z"/></svg>
+        <span data-i18n="rec_shieldNote">本扩展不抓取原片的画面和音轨,仅记录解说音频和操作时间轴。</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="sect" id="sectEdit">
+    <h2 class="sectHead" data-target="editBody">▾ 剪辑工具 (本地)</h2>
+    <div class="sectBody" id="editBody">
+      <div class="labelRow" style="margin-bottom:8px">
+        <span style="font-size:12px;font-weight:600;color:var(--ink)" data-i18n="edit_title">剪辑工具 (本地)</span>
+        <span class="helpQ" data-help="helpEdit">?</span>
+      </div>
+      <div class="helpBody" id="helpEdit" data-i18n="edit_intro">导入 .reaction 或 音频+日志,标记区间删除/保留(可多段累积),日志会自动重算,再导出。拖动时间条时若当前在视频页会同步预览。</div>
+      <div style="font-size:10px;color:var(--acc);background:var(--field);border:1px solid var(--line);border-radius:6px;padding:7px;margin:0 0 8px;line-height:1.5" data-i18n="edit_partWarn">⚠ 注意:带选集切换的 reaction(包含多个分P)暂不支持剪辑,导入会被拒绝。此类 reaction 请录制完成后直接使用。</div>
+      <div class="row" style="gap:6px;margin-bottom:6px">
+        <button id="impReaction" style="flex:1;margin:0;font-size:11px;padding:6px" data-i18n="edit_impReaction">导入 .reaction</button>
+        <button id="impSplit" style="flex:1;margin:0;font-size:11px;padding:6px" data-i18n="edit_impSplit">导入 音频+日志</button>
+      </div>
+      <input type="file" id="fileReaction" accept=".reaction" style="display:none">
+      <input type="file" id="fileAudio" accept="audio/*,.webm" style="display:none">
+      <input type="file" id="fileJson" accept=".json,application/json" style="display:none">
+      <div id="editStat" style="font-size:10px;color:var(--muted);margin-bottom:8px" data-i18n="edit_notImported">未导入</div>
+
+      <div id="editPanel" style="display:none">
+        <div style="background:var(--field);border:1px solid var(--line);border-radius:8px;padding:10px;margin-bottom:8px">
+          <div id="edVizWrap" style="position:relative;height:34px;margin-bottom:9px;background:var(--panel-2);border-radius:7px;overflow:hidden">
+            <canvas id="edViz" width="680" height="68" style="width:100%;height:100%;display:block;cursor:pointer"></canvas>
+            <div id="edVizHead" style="position:absolute;top:0;bottom:0;width:2px;background:var(--ink);opacity:0.85;left:0;pointer-events:none"></div>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">
+            <button id="edPlay" style="width:32px;height:32px;border-radius:50%;background:var(--acc);color:var(--acc-ink);border:none;flex:none;margin:0;display:flex;align-items:center;justify-content:center;padding:0"><svg width="13" height="13" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" style="display:block;margin-left:1px"><path d="M4.5 3.2v9.6a.4.4 0 0 0 .62.34l7.2-4.8a.4.4 0 0 0 0-.68l-7.2-4.8a.4.4 0 0 0-.62.34z"/></svg></button>
+            <span id="edCur" style="font-size:11px;font-variant-numeric:tabular-nums;min-width:38px">0:00</span>
+            <div style="flex:1;position:relative">
+              <input id="edSeek" type="range" min="0" max="1000" value="0" style="width:100%;cursor:pointer;accent-color:var(--acc)">
+              <div id="edMarks" style="position:absolute;top:0;left:0;right:0;height:100%;pointer-events:none"></div>
+            </div>
+            <span id="edTot" style="font-size:11px;font-variant-numeric:tabular-nums;min-width:38px">0:00</span>
+          </div>
+          <div style="font-size:10px;color:var(--muted)" id="edPreviewHint">—</div>
+        </div>
+
+        <div class="row" style="gap:6px;margin-bottom:6px">
+          <button id="edMarkA" style="flex:1;margin:0;font-size:11px;padding:6px" data-i18n="edit_markA">标记 A</button>
+          <button id="edMarkB" style="flex:1;margin:0;font-size:11px;padding:6px" data-i18n="edit_markB">标记 B</button>
+        </div>
+        <div id="edMarkStat" style="font-size:10px;color:var(--muted);margin-bottom:6px">A:— B:—</div>
+        <div class="row" style="gap:6px;margin-bottom:6px">
+          <button id="edDelete" style="flex:1;margin:0;font-size:11px;padding:6px;border-color:var(--warn);color:var(--warn)" data-i18n="edit_delAB">删除 A↔B 之间</button>
+          <button id="edKeepOnly" style="flex:1;margin:0;font-size:11px;padding:6px;border-color:var(--acc);color:var(--acc-text)" data-i18n="edit_keepAB">只留 A↔B</button>
+        </div>
+        <div class="row" style="gap:6px;margin-bottom:8px">
+          <button id="edUndo" style="flex:1;margin:0;font-size:11px;padding:6px;display:inline-flex;align-items:center;justify-content:center;gap:6px"><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8a5 5 0 1 1 1.6 3.7"/><path d="M3.5 4.5V8H7"/></svg><span data-i18n="edit_undo">撤销上一刀</span></button>
+          <button id="edReset" style="flex:1;margin:0;font-size:11px;padding:6px;display:inline-flex;align-items:center;justify-content:center;gap:6px"><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g transform="translate(16,0) scale(-1,1)"><path d="M3.5 8a5 5 0 1 1 1.6 3.7"/><path d="M3.5 4.5V8H7"/></g></svg><span data-i18n="edit_resetAll">还原全部</span></button>
+        </div>
+        <div id="edKeepInfo" style="font-size:10px;color:var(--muted);margin-bottom:8px" data-i18n="edit_keepFull">保留:全部</div>
+
+        <div class="row" style="gap:6px;margin-bottom:6px">
+          <button id="edExportReaction" style="flex:1;margin:0;font-size:11px;padding:6px;border-color:var(--acc);color:var(--acc-text)" data-i18n="edit_exportReaction">导出 .reaction</button>
+          <button id="edExportSplit" style="flex:1;margin:0;font-size:11px;padding:6px" data-i18n="edit_exportSplit">导出 音频+日志</button>
+          <button id="edExportVideo" style="flex:1;margin:0;font-size:11px;padding:6px" data-i18n="edit_exportVideo">导出 视频+日志</button>
+        </div>
+        <div style="font-size:10px;color:var(--muted);margin:-2px 0 6px;line-height:1.5" data-i18n="edit_exportVideoNote">「视频+日志」里的视频可直接上传 YouTube / B站;画面在「录制」页的「视频画面」里选。</div>
+        <div id="edExportProg" style="display:none;margin:4px 0">
+          <div style="height:6px;background:var(--line);border-radius:3px;overflow:hidden">
+            <div id="edExportBar" style="height:100%;width:0%;background:var(--acc);transition:width .2s"></div>
+          </div>
+          <div id="edExportTxt" style="font-size:10px;color:var(--muted);margin-top:3px">准备中…</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="sect" id="sectUpload">
+    <h2 class="sectHead" data-target="uploadBody">▾ 上传日志 (发布)</h2>
+    <div class="sectBody" id="uploadBody">
+      <div class="labelRow" style="margin-bottom:9px">
+        <span style="font-size:12px;font-weight:600;color:var(--ink)" data-i18n="up_title">上传日志到平台</span>
+        <span class="helpQ" data-help="helpUpload">?</span>
+      </div>
+      <div class="helpBody" id="helpUpload" data-i18n-html="up_intro">把你的操作日志关联到已发布的 reaction 视频,观看者用扩展贴你的视频链接即可同步。<br>编辑密钥由扩展自动保存,更新同一视频无需手动管理。建议在<b>剪辑定稿、视频发布成功后</b>再上传。<br><span style="color:var(--muted)">如果只想在朋友之间分享、不公开,建议直接导出 .reaction 文件用直链分享复现,不必上传到这里。</span></div>
+      <div style="background:var(--acc-tint);border-radius:10px;padding:10px 12px;font-size:11.5px;line-height:1.6;color:var(--acc-text);display:flex;align-items:flex-start;gap:8px;margin-bottom:11px">
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" style="flex:none;margin-top:2px" aria-hidden="true"><path d="M8 1.6 3 3.4v3.4c0 3 2.1 5.8 5 6.9 2.9-1.1 5-3.9 5-6.9V3.4z"/></svg>
+        <span data-i18n="up_shieldNote">仅上传 reaction 音轨和时间戳,不含原片的画面与音频。观众打开时,原片从其原始来源播放。</span>
+      </div>
+      <label style="display:block;font-size:11px;margin-bottom:4px" data-i18n="up_urlLabel">① reaction 视频链接(B站 / YouTube)</label>
+      <input type="text" id="upVideoUrl" placeholder="https://www.bilibili.com/video/BV... 或 https://youtu.be/..." style="width:100%;box-sizing:border-box;background:var(--field);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:9px 11px;font:inherit;font-size:12.5px;margin-bottom:8px">
+      <div class="row" style="gap:8px;margin:-2px 0 8px;align-items:flex-start">
+        <button type="button" id="upFillBtn" style="width:auto;flex:none;margin:0;padding:5px 10px;font-size:11px" data-i18n="up_fill" data-i18n-title="up_fillTitle" title="">↓ 填入已有内容</button>
+        <span id="upFillStat" style="font-size:10.5px;color:var(--muted);line-height:1.45;padding-top:4px"></span>
+      </div>
+
+      <label style="display:block;font-size:11px;margin-bottom:4px" data-i18n="up_sourceLabel">② 日志来源</label>
+      <div class="row" style="gap:6px;margin-bottom:6px">
+        <button id="upSrcFile" class="modeBtn" style="flex:1;margin:0;padding:7px;font-size:12px;background:var(--acc-tint);color:var(--acc-text);border:1px solid var(--acc);font-weight:600" data-i18n="up_pickJson">选 JSON 文件</button>
+        <button id="upSrcRec" class="modeBtn" style="flex:1;margin:0;padding:7px;font-size:12px;background:var(--panel-2);color:var(--muted);border:1px solid var(--line)" data-i18n="up_useCurrent">用当前录制</button>
+      </div>
+      <input type="file" id="upJsonFile" accept=".json,application/json" style="display:none">
+      <div id="upFileStat" style="font-size:10px;color:var(--muted);margin-bottom:8px" data-i18n="up_noFile">未选择文件</div>
+
+      <label style="display:block;font-size:11px;margin-bottom:4px" data-i18n="up_nameLabel">③ 名字(可留空,匿名)</label>
+      <input type="text" id="upName" maxlength="80" placeholder="例如:某某的reaction频道" data-i18n-ph="up_namePh" style="width:100%;box-sizing:border-box;background:var(--field);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:9px 11px;font:inherit;font-size:12.5px;margin-bottom:8px">
+
+      <label style="display:block;font-size:11px;margin-bottom:4px" data-i18n="up_langLabel">④ reaction 语言(可留空)</label>
+      <input type="text" id="upLang" list="langList" placeholder="选择或输入语言,如「中文」" data-i18n-ph="up_langPh" style="width:100%;box-sizing:border-box;background:var(--field);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:9px 11px;font:inherit;font-size:12.5px;margin-bottom:8px">
+      <datalist id="langList"></datalist>
+
+      <label style="display:block;font-size:11px;margin-bottom:4px" data-i18n="up_tagLabel">④ 标签(便于观众搜索,最多 10 个)</label>
+      <div style="position:relative">
+        <input type="text" id="upTagInput" autocomplete="off" placeholder="输入标签后回车添加" data-i18n-ph="up_tagPh" style="width:100%;box-sizing:border-box;background:var(--field);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:9px 11px;font:inherit;font-size:12.5px">
+        <div id="upTagSuggest" style="display:none;position:absolute;left:0;right:0;top:100%;background:var(--field);border:1px solid var(--line);border-radius:0 0 5px 5px;z-index:10;max-height:140px;overflow:auto"></div>
+      </div>
+      <div id="upTagChips" style="display:flex;flex-wrap:wrap;gap:5px;margin:6px 0 8px"></div>
+
+      <label style="display:flex;align-items:flex-start;gap:7px;font-size:11px;color:var(--muted);line-height:1.5;margin:0 0 9px;cursor:pointer">
+        <input type="checkbox" id="upAgree" style="margin-top:2px;flex:none;cursor:pointer">
+        <span data-i18n-html="up_agree">我确认这是我自己创作的 reaction,内容合法、不侵犯他人权利,并已阅读<a href="https://reaction-ember.com/privacy" target="_blank" style="color:var(--acc-text)">隐私政策</a>。</span>
+      </label>
+
+      <button id="uploadLogBtn" style="margin:0;background:var(--acc);color:var(--acc-ink)" data-i18n="up_submit">⬆ 上传日志到平台</button>
+      <div id="uploadLogStat" style="font-size:10px;color:var(--muted);margin-top:6px"></div>
+    </div>
+  </div>
+
+  <div class="sect" id="sectWatch">
+    <h2 class="sectHead" data-target="watchBody">▾ 复现端 (Watcher)</h2>
+    <div class="sectBody" id="watchBody">
+      <div id="curTabCard" style="background:var(--panel);border:1px solid var(--line);border-radius:11px;padding:11px 13px;margin-bottom:11px;display:flex;align-items:center;gap:11px">
+        <div id="ctPlatIcon" style="width:34px;height:34px;border-radius:9px;background:var(--acc-tint);display:flex;align-items:center;justify-content:center;flex:none;color:var(--acc-text)">
+          <svg width="18" height="18" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3.5" width="12" height="9" rx="1.5"/><path d="M6.5 6.5l3 1.5-3 1.5z" fill="currentColor" stroke="none"/></svg>
+        </div>
+        <div style="flex:1;min-width:0">
+          <div id="ctTitle" style="font-size:12.5px;font-weight:600;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis" data-i18n="ct_detecting">检测当前页面…</div>
+          <div id="ctSub" style="font-size:10.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px"></div>
+        </div>
+        <span id="ctDot" style="width:8px;height:8px;border-radius:50%;background:var(--muted);flex:none" title=""></span>
+      </div>
+      <div class="row" style="margin-bottom:8px;gap:6px">
+        <button id="modeFile" class="modeBtn" style="flex:1;margin:0;padding:7px;font-size:12px;background:var(--acc-tint);color:var(--acc-text);border:1px solid var(--acc);font-weight:600" data-i18n="watch_fileMode">文件模式</button>
+        <button id="modeDual" class="modeBtn" style="flex:1;margin:0;padding:7px;font-size:12px;background:var(--panel-2);color:var(--muted);border:1px solid var(--line)" data-i18n="watch_dualMode">双标签模式</button>
+      </div>
+
+      <div id="outPick" style="display:flex;flex-direction:column;gap:7px;margin-bottom:10px">
+        <div class="re-label"><svg class="ico" aria-hidden="true"><use href="#i-headphones"/></svg><span data-i18n="out_label">解说声音输出到</span><span class="aside" data-i18n="out_aside">原片声音不受影响</span></div>
+        <div style="display:flex;gap:8px;align-items:stretch">
+          <div class="re-select" style="flex:1;min-width:0">
+            <button type="button" class="re-select-btn" id="outSelBtn" aria-haspopup="listbox" aria-expanded="false"><svg class="ico ico-13 lead" aria-hidden="true"><use href="#i-speaker"/></svg><span class="name"></span><svg class="ico ico-13 caret" aria-hidden="true"><use href="#i-caret"/></svg></button>
+            <div class="re-menu" id="outMenu" role="listbox" hidden></div>
+          </div>
+          <button type="button" class="re-btn-ghost" id="outTestBtn"><svg class="ico ico-13" aria-hidden="true"><use href="#i-speaker"/></svg><span data-i18n="out_test">试听</span></button>
+        </div>
+        <div id="outNote" class="re-label" style="display:none"></div>
+      </div>
+      <div id="dualPanel" style="display:none;background:var(--field);border:1px solid var(--line);border-radius:8px;padding:10px;margin-bottom:8px">
+        <div style="font-size:11px;color:var(--muted);line-height:1.6;margin-bottom:10px">
+          <div data-i18n="watch_dualStep1" style="margin-bottom:5px">① 在和原片同一个浏览器窗口里,新开一个标签页打开 reactioner 的视频。等它加载完、确认能正常播放后,暂停。</div>
+          <div data-i18n="watch_dualStep2" style="margin-bottom:5px">② 就在那个 reaction 视频的标签页里,点下面的「标记当前标签为 reaction 视频」按钮。扩展会自动从平台获取对应的操作日志。</div>
+          <div data-i18n="watch_dualStep3">③ 切回原片标签页,点「开始双标签复现」。(只有平台上没有这条 reaction 的日志时,才需要展开下面的框手动粘贴 JSON。)</div>
+        </div>
+        <div class="row" style="gap:6px;margin-bottom:6px">
+          <button id="markSlaveBtn" style="margin:0;padding:6px 10px;flex:1;font-size:11px" data-i18n="watch_markSlave">标记当前标签为 reaction 视频</button>
+        </div>
+        <div id="slaveStat" style="font-size:10px;color:var(--muted);margin-bottom:6px" data-i18n="watch_slaveNone">从标签:未设置</div>
+        <div id="fetchStat" style="font-size:10px;color:var(--muted);margin-bottom:8px"></div>
+
+        <div id="dualSummary" style="display:none;font-size:10px;color:var(--ink);background:var(--field);border:1px solid var(--line);border-radius:6px;padding:7px;margin-bottom:8px;line-height:1.6"></div>
+
+        <details style="margin-bottom:6px">
+          <summary style="font-size:11px;color:var(--muted);cursor:pointer" data-i18n="watch_jsonSummary">reaction 日志(标记后通常自动获取,无需展开;平台没有时才手动粘贴)</summary>
+          <textarea id="dualJson" placeholder="(标记后会自动从平台获取;也可手动粘贴 reaction JSON)" data-i18n-ph="watch_jsonPh" style="margin-top:6px;font-size:11px"></textarea>
+        </details>
+        <div class="row" style="margin-bottom:6px">
+          <label style="margin:0">offset</label>
+          <input type="number" id="dualOffset" value="0" step="0.5">
+          <span style="font-size:10px;color:var(--muted)" data-i18n="watch_offsetOrig">原片对齐(秒)</span>
+        </div>
+        <div class="row" style="gap:6px">
+          <button id="startDualBtn" style="margin:0;flex:1;background:var(--acc);color:var(--acc-ink)" data-i18n="watch_startDual">▶ 开始双标签复现</button>
+        </div>
+      </div>
+
+      <div id="filePanel">
+      <div id="fileSummary" style="display:none;font-size:10px;color:var(--ink);background:var(--field);border:1px solid var(--line);border-radius:6px;padding:7px;margin-bottom:8px;line-height:1.6"></div>
+      <div class="row" style="margin-bottom:6px;gap:6px">
+        <input type="text" id="reactionUrl" placeholder="贴 .reaction 链接,点载入" data-i18n-ph="watch_urlPh" style="flex:1;background:var(--field);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:9px 11px;font:inherit;font-size:12.5px">
+        <button id="loadUrlBtn" style="width:auto;margin:0;padding:7px 12px;flex:none" data-i18n="watch_load">载入</button>
+      </div>
+      <div id="fileHint" style="font-size:10px;color:var(--muted);margin:0 0 6px;line-height:1.5" data-i18n="watch_fileHint">粘贴 .reaction 链接后点击「载入」开始复现。切换视频后复现自动结束;链接会保留,在新视频上点击「载入」即可重新复现。</div>
+      <div id="loadProg" style="display:none;margin:0 0 6px">
+        <div style="height:6px;background:var(--line);border-radius:3px;overflow:hidden">
+          <div id="loadBar" style="height:100%;width:0%;background:var(--acc);transition:width .2s"></div>
+        </div>
+        <div id="loadTxt" style="font-size:10px;color:var(--muted);margin-top:3px">准备中…</div>
+      </div>
+      <div class="row" style="margin-bottom:6px">
+        <label style="margin:0">offset</label>
+        <input type="number" id="offset" value="0" step="0.5">
+        <span style="font-size:10px;color:var(--muted)" data-i18n="watch_offsetVer">版本对齐(秒)</span>
+      </div>
+      <details style="margin-bottom:6px">
+        <summary style="font-size:11px;color:var(--muted);cursor:pointer" data-i18n="watch_advanced">高级:手动粘贴 JSON</summary>
+        <textarea id="json" placeholder="或粘贴 reaction JSON;录制完这里也会出现可分享的 JSON" data-i18n-ph="watch_jsonPh2" style="margin-top:6px"></textarea>
+        <button id="startJsonBtn" style="margin-top:6px;background:var(--acc)" data-i18n="watch_startJson">▶ 用上面的 JSON 开始复现</button>
+      </details>
+      </div>
+
+      <div id="player" style="display:none;background:var(--field);border:1px solid var(--line);border-radius:8px;padding:10px;margin-top:6px">
+        <div style="display:flex;align-items:center;gap:8px">
+          <button id="ppBtn" style="width:34px;height:34px;border-radius:50%;background:var(--acc);color:var(--acc-ink);border:none;flex:none;margin:0;display:flex;align-items:center;justify-content:center;padding:0"><svg width="13" height="13" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" style="display:block;margin-left:1px"><path d="M4.5 3.2v9.6a.4.4 0 0 0 .62.34l7.2-4.8a.4.4 0 0 0 0-.68l-7.2-4.8a.4.4 0 0 0-.62.34z"/></svg></button>
+          <span id="ppCur" style="font-size:11px;font-variant-numeric:tabular-nums;min-width:38px">0:00</span>
+          <input id="ppSeek" type="range" min="0" max="1000" value="0" style="flex:1;cursor:pointer;accent-color:var(--acc)">
+          <span id="ppTot" style="font-size:11px;font-variant-numeric:tabular-nums;min-width:38px">0:00</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;margin-top:8px">
+          <span style="font-size:11px;color:var(--muted);flex:none;display:inline-flex;align-items:center;gap:4px">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></svg>
+            <span data-i18n="watch_volume">Reaction 音量</span>
+          </span>
+          <input id="ppVol" type="range" min="0" max="200" value="100" style="flex:1;cursor:pointer;accent-color:var(--acc)">
+          <span id="ppVolVal" style="font-size:11px;font-variant-numeric:tabular-nums;min-width:34px">100%</span>
+        </div>
+        <div style="display:flex;gap:6px;margin-top:8px">
+          <button id="overlayBtn" style="margin:0;width:auto;flex:1 1 0;min-width:0;font-size:11px;padding:6px" data-i18n="watch_floatBtn">⇱ 浮到视频页面上(时间线更长)</button>
+          <button id="stopReplayBtn" style="margin:0;width:auto;flex:0 0 auto;white-space:nowrap;font-size:11px;padding:6px 10px" data-i18n="watch_stopBtn" data-i18n-title="watch_stopTitle" title="">■ 停止复现</button>
+        </div>
+        <label style="margin:8px 0 0;cursor:pointer">
+          <input type="checkbox" id="hideCtrl"> <span data-i18n="watch_hideCtrl">复现时隐藏视频播放器控件</span>
+        </label>
+      </div>
+    </div>
+  </div>
+
+  <button id="resetBtn" style="border-color:var(--warn);color:var(--warn)" data-i18n="resetBtn">↺ 重置(清空所有)</button>
+
+  <div id="diagWrap" style="margin-top:12px;border-top:1px solid var(--line);padding-top:8px">
+    <div id="diagHead" style="display:flex;align-items:center;justify-content:space-between;cursor:pointer;user-select:none;font-size:11px;color:var(--muted)">
+      <span style="display:inline-flex;align-items:center;gap:6px">
+        <svg id="diagChevron" width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="transition:transform .2s" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg>
+        <span data-i18n="diag_title">同步诊断</span>
+      </span>
+      <span id="diagBrief" style="font-variant-numeric:tabular-nums;font-size:10px;color:var(--muted)"></span>
+    </div>
+    <div id="diagBody" style="overflow:hidden;transition:max-height .25s ease,opacity .2s;max-height:200px">
+      <div class="stat" style="margin-top:6px"><span data-i18n="stat_master">主时钟</span><b id="clock">0.00s</b></div>
+      <div class="stat"><span data-i18n="stat_expected">源视频应在</span><b id="target">0.00s</b></div>
+      <div class="stat"><span data-i18n="stat_actual">源视频实际</span><b id="actual">0.00s</b></div>
+      <div class="stat drift"><span data-i18n="stat_drift">漂移</span><b id="drift">0.00s</b></div>
+      <div class="stat"><span data-i18n="stat_events">已记录事件</span><b id="evcount">0</b></div>
+    </div>
+  </div>
+
+  <p class="warn" id="warn"></p>
+  <div style="text-align:center;font-size:11px;margin-top:10px;border-top:1px solid var(--line);padding-top:10px">
+    <a href="#" id="feedbackLink" data-i18n="feedbackLink" style="color:var(--muted);text-decoration:none;display:inline-flex;align-items:center;gap:6px">
+      <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 3.5h11v8h-6l-3 2.5v-2.5h-2z"/></svg>
+      <span>反馈问题 / 联络</span>
+    </a>
+  </div>
+  </div>
+<style>
+@keyframes re-bub-s { 0%{transform:translate(0,0);opacity:0} 18%{opacity:1} 74%{opacity:1} 100%{transform:translate(4px,-56px);opacity:0} }
+@media (prefers-reduced-motion: reduce){[data-bub]{animation:none !important}}
+</style>
+<script src="i18n.js"></script>
+<script src="video-export.js"></script>
+<script src="popup.js"></script>
+</body>
+</html>

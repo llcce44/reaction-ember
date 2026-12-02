@@ -1,0 +1,123 @@
+{
+  "manifest_version": 3,
+  "default_locale": "en",
+  "name": "__MSG_extName__",
+  "version": "1.0.0",
+  "description": "__MSG_extDesc__",
+  "permissions": [
+    "activeTab",
+    "scripting",
+    "storage",
+    "tabs"
+  ],
+  "host_permissions": [
+    "https://www.youtube.com/*",
+    "https://www.bilibili.com/*",
+    "https://v.qq.com/*",
+    "https://*.mgtv.com/*",
+    "https://www.iq.com/*",
+    "https://wetv.vip/*",
+    "https://*.iqiyi.com/*",
+    "https://reaction-ember.com/*",
+    "https://raw.githubusercontent.com/*",
+    "https://*.githubusercontent.com/*",
+    "https://github.com/*",
+    "https://vm.gtimg.cn/*",
+    "https://vfiles.gtimg.cn/*",
+    "https://api.bilibili.com/*",
+    "https://cdn.jsdelivr.net/*"
+  ],
+  "background": {
+    "service_worker": "src/background.js"
+  },
+  "action": {
+    "default_popup": "src/popup.html",
+    "default_title": "__MSG_extActionTitle__",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://v.qq.com/x/cover/*",
+        "https://v.qq.com/x/page/*",
+        "https://vm.gtimg.cn/*",
+        "https://vfiles.gtimg.cn/*"
+      ],
+      "js": [
+        "src/shadow-hook.js"
+      ],
+      "run_at": "document_start",
+      "world": "MAIN",
+      "all_frames": true
+    },
+    {
+      "matches": [
+        "https://www.youtube.com/watch*",
+        "https://www.youtube.com/shorts/*",
+        "https://www.bilibili.com/video/*",
+        "https://www.bilibili.com/*/video/*",
+        "https://v.qq.com/x/cover/*",
+        "https://v.qq.com/x/page/*",
+        "https://*.mgtv.com/b/*",
+        "https://www.iq.com/play/*",
+        "https://*.iqiyi.com/v_*",
+        "https://wetv.vip/*/play/*",
+        "https://wetv.vip/play/*"
+      ],
+      "js": [
+        "src/rsync-hook.js"
+      ],
+      "run_at": "document_start"
+    },
+    {
+      "matches": [
+        "https://www.youtube.com/watch*",
+        "https://www.youtube.com/shorts/*",
+        "https://www.bilibili.com/video/*",
+        "https://www.bilibili.com/*/video/*",
+        "https://v.qq.com/x/cover/*",
+        "https://v.qq.com/x/page/*",
+        "https://*.mgtv.com/b/*",
+        "https://www.iq.com/play/*",
+        "https://*.iqiyi.com/v_*",
+        "https://wetv.vip/*/play/*",
+        "https://wetv.vip/play/*"
+      ],
+      "js": [
+        "src/ui-video-shim.js",
+        "src/i18n.js",
+        "src/adapters.js",
+        "src/video-export.js",
+        "src/content.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "src/overlay.css"
+      ],
+      "matches": [
+        "https://www.youtube.com/*",
+        "https://www.bilibili.com/*",
+        "https://v.qq.com/*",
+        "https://*.mgtv.com/*",
+        "https://www.iq.com/*",
+        "https://wetv.vip/*"
+      ]
+    }
+  ],
+  "optional_host_permissions": [
+    "<all_urls>"
+  ]
+}
