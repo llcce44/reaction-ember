@@ -32,7 +32,7 @@ async function fetchWithProgress(url, tabId) {
     chunks.push(value);
     received += value.length;
     if (tabId != null) {
-      try { chrome.tabs.sendMessage(tabId, { type: 'dlProgress', pct: Math.round((received / total) * 100) }); } catch (e) {}
+      try { chrome.tabs.sendMessage(tabId, { type: 'dlProgress', pct: Math.round((received / total) * 100) }, () => void chrome.runtime.lastError); } catch (e) {}
     }
   }
   const out = new Uint8Array(received);
@@ -180,7 +180,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
         await setSlave(senderTab, msg.report && msg.report.snap || null);
       }
       if (st.masterTabId != null) {
-        try { chrome.tabs.sendMessage(st.masterTabId, { type: 'sync_tick', report: msg.report }); } catch (e) {}
+        try { chrome.tabs.sendMessage(st.masterTabId, { type: 'sync_tick', report: msg.report }, () => void chrome.runtime.lastError); } catch (e) {}
       }
       return;
     }
@@ -212,7 +212,7 @@ chrome.tabs.onRemoved.addListener(async (tabId) => {
   if (tabId === st.masterTabId) {
     await chrome.storage.local.remove(SK.master);
     if (st.slaveTabId != null) {
-      try { chrome.tabs.sendMessage(st.slaveTabId, { cmd: 'sync_beSlave', on: false }); } catch (e) {}
+      try { chrome.tabs.sendMessage(st.slaveTabId, { cmd: 'sync_beSlave', on: false }, () => void chrome.runtime.lastError); } catch (e) {}
     }
     await clearSlave();
     await chrome.storage.local.remove('dual_session');
