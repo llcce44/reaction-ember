@@ -190,13 +190,11 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       sendResponse({ ok: true, masterTabId: tabId });
       return;
     }
-
     if (msg.cmd === 'sync_amISlave') {
       const tabId = sender.tab && sender.tab.id;
       sendResponse({ yes: tabId != null && tabId === st.slaveTabId });
       return;
     }
-
     if (msg.cmd === 'sync_amIMaster') {
       const tabId = sender.tab && sender.tab.id;
       sendResponse({ yes: tabId != null && tabId === st.masterTabId });

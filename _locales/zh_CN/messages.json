@@ -1,7 +1,7 @@
 {
   "extName": {
     "message": "荧火 Reaction：同步复现，不搬运原片",
-    "description": "扩展名称。显示在 Chrome 应用商店和 chrome://extensions。最多 75 字符。不得出现任何法律结论性措辞（「无版权」「完全合法」「零风险」）。"
+    "description": "扩展名称。显示在 Chrome 应用商店和 chrome://extensions。最多 75 字符。"
   },
   "extDesc": {
     "message": "录下你的操作时间线和解说，观众在原视频页面同步重现。不搬运原片画面。",

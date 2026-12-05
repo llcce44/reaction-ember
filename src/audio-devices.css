@@ -121,7 +121,6 @@
 }
 .re-alert .re-btn-ghost { flex: none; padding: 8px 14px; border-radius: 9px; }
 
-
 .re-perm { background: var(--panel-2); border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 11px; }
 .re-perm .badge { width: 34px; height: 34px; border-radius: 10px; border: 1px solid var(--line); background: none; margin: 0; padding: 0; display: flex; align-items: center; justify-content: center; color: var(--warn); }
 .re-perm .title { font-size: 14px; font-weight: 600; color: var(--ink); }

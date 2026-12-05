@@ -1635,8 +1635,14 @@ async function fillFromExisting() {
   const rv = parseVideoLink($('upVideoUrl').value);
   if (!rv) { say(t('msg_urlInvalid'), true); return; }
   let src = null;
-  if (upSource === 'file') src = upFileLog && upFileLog.source;
-  else { const flat = await send('getLogForUpload'); src = flat && flat.source; }
+  if (upSource === 'file') {
+    if (!upFileLog) { say(t('msg_pickJsonFirst'), true); return; }
+    src = upFileLog.source;
+  } else {
+    const flat = await send('getLogForUpload');
+    if (!flat || !flat.events || !flat.events.length) { say(t('msg_noLogToUpload'), true); return; }
+    src = flat.source;
+  }
   if (!src || !src.platform || !src.videoId) { say(t('msg_noSource'), true); return; }
   const key = await loadEditKey(rv, src);
   if (!key) { say(t('msg_fillNoKey'), true); return; }

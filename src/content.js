@@ -483,7 +483,6 @@
       startSilenceCheck();
     } catch (e) { console.log('[Reaction Ember] 麦克风不可用,仅录操作不录声音:' + String(e && e.message || e)); }
   }
-
   function stopMicForRecording() {
     stopSilenceCheck(); micSilentShown = false;
     micRecViaGraph = false;
@@ -588,10 +587,8 @@
     const v = await waitForVideo(8000);
     notifyPopup({ type: 'loading', on: false });
     if (!v) {
-      
       const anyVideo = document.querySelector('video') || deepFindVideoSafe();
       const hasWasmKernel = !!document.querySelector('fake-iframe-video, [wasmloglevel]');
-
       if (!anyVideo && hasWasmKernel) {
         notifyPopup({ type: 'exportDone', ok: false,
           msg: '无法读取此播放器的进度信息。请确认视频已开始播放、控制栏可见后重试。'
@@ -755,7 +752,6 @@
     stopMicForRecording();
   }
 
-
   function downloadSegmentAudio(segNo) {
     const all = (!segNo || segNo < 1);
     const list = all ? priorSegments : [priorSegments[segNo - 1]];
@@ -827,7 +823,6 @@
       notifyPopup({ type: 'exportDone', ok: false, msg: ovT('ve_fail', '导出视频失败:') + String(e && e.message || e) });
     }
   }
-
 
   function measureAudioDuration(url, fallback, cb) {
     const probe = new Audio();
@@ -914,7 +909,6 @@
   let _lastWantP = null;
   let _partNoticeShown = false;
   let _partMissingNotified = false;
-
   function partDrive(evs, clock, logBV, total, endOnBVChange) {
     if (!A.parseId || !A.getVideoId || !A.switchToPart) return 'ok';
     const cur = A.parseId(A.getVideoId());
@@ -922,6 +916,7 @@
 
     if (endOnBVChange && myBV && cur.bv && cur.bv !== myBV) return 'end';
     if (clock > total + 0.3) return 'ok';
+
     const availParts = (A.partCount ? A.partCount() : 1);
     if (availParts <= 1) {
       if (!_partMissingNotified && partsInLog(evs).size > 1) {
@@ -932,6 +927,7 @@
     }
 
     const wantP = partExpectedAt(evs, clock);
+
     if (wantP > availParts) {
       if (!_partMissingNotified) {
         _partMissingNotified = true;
