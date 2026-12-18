@@ -53,7 +53,7 @@
     } catch (e) {
       const resp = await chrome.runtime.sendMessage({ cmd: 'fetchAudioB64', url }).catch(()=>{});
       if (resp && resp.ok && resp.b64) return base64ToArrayBuffer(resp.b64);
-      throw new Error((resp && resp.error) || '抓取音频失败');
+      throw new Error((resp && resp.error) || ovT('cs_fetchAudioFail', '抓取音频失败'));
     }
   }
 
@@ -73,12 +73,12 @@
       let ctx;
       try {
         const AC = window.AudioContext || window.webkitAudioContext;
-        if (!AC) { notifyPopup({ type: 'exportDone', ok: false, msg: '当前浏览器/页面不支持音频解码(AudioContext 不可用)。' }); this.ready = false; return false; }
+        if (!AC) { notifyPopup({ type: 'exportDone', ok: false, msg: ovT('cs_noAudioCtx', '当前浏览器/页面不支持音频解码(AudioContext 不可用)。') }); this.ready = false; return false; }
         if (!this.ctx) { this.ctx = new AC(); try { const p = await loadAudioPrefs(); if (p.outId) await applyOutputSink(this.ctx, p.outId); } catch (e) {} }
         ctx = this.ctx;
         if (ctx.state === 'suspended') { try { await ctx.resume(); } catch (e) {} }
       } catch (e) {
-        notifyPopup({ type: 'exportDone', ok: false, msg: '音频上下文创建失败:' + (e && e.message || e) });
+        notifyPopup({ type: 'exportDone', ok: false, msg: ovT('cs_audioCtxFail', '音频上下文创建失败:') + (e && e.message || e) });
         this.ready = false; return false;
       }
       const buffers = [];
@@ -97,7 +97,7 @@
       }
       if (!sr || total <= 0) {
         this.ready = false;
-        notifyPopup({ type: 'exportDone', ok: false, msg: '音频解码失败,无法复现。可能是音频文件损坏或格式不支持。' });
+        notifyPopup({ type: 'exportDone', ok: false, msg: ovT('cs_decodeFail', '音频解码失败,无法复现。可能是音频文件损坏或格式不支持。') });
         return false;
       }
       if (!ctx || ctx.state === 'closed') return false;
@@ -583,7 +583,7 @@
 
   async function startRecording() {
     if (playingForPreview) stopPlayback();
-    notifyPopup({ type: 'loading', on: true, text: '正在检测视频…' });
+    notifyPopup({ type: 'loading', on: true, text: ovT('cs_detecting', '正在检测视频…') });
     const v = await waitForVideo(8000);
     notifyPopup({ type: 'loading', on: false });
     if (!v) {
@@ -591,10 +591,9 @@
       const hasWasmKernel = !!document.querySelector('fake-iframe-video, [wasmloglevel]');
       if (!anyVideo && hasWasmKernel) {
         notifyPopup({ type: 'exportDone', ok: false,
-          msg: '无法读取此播放器的进度信息。请确认视频已开始播放、控制栏可见后重试。'
-             + '若一直不行,腾讯视频的内容也可以改用 WeTV(wetv.vip)录制。' });
+          msg: ovT('cs_noProgress', '无法读取此播放器的进度信息。请确认视频已开始播放、控制栏可见后重试。若一直不行,腾讯视频的内容也可以改用 WeTV(wetv.vip)录制。') });
       } else {
-        notifyPopup({ type: 'exportDone', ok: false, msg: '未检测到视频。请确认视频已开始播放后重试。' });
+        notifyPopup({ type: 'exportDone', ok: false, msg: ovT('cs_noVideoRec', '未检测到视频。请确认视频已开始播放后重试。') });
       }
       return;
     }
@@ -650,7 +649,7 @@
   async function resumeRecording() {
     if (mode !== 'paused') return;
     const v = getVideo();
-    if (!v) { alert('未找到视频元素'); return; }
+    if (!v) { alert(ovT('cs_noVideoEl', '未找到视频元素')); return; }
     if (!micTrack || micTrack.readyState !== 'live') {
       try { await openMic((await loadAudioPrefs()).micId); startMicTimer(); }
       catch (e) { notifyPopup({ type: 'micEnded', label: micLabel }); return; }
@@ -669,9 +668,9 @@
 
   async function resumeFromImport(payload) {
     const v = getVideo();
-    if (!v) { alert('未找到视频元素'); return; }
+    if (!v) { alert(ovT('cs_noVideoEl', '未找到视频元素')); return; }
     const segs = normalizeSegments(payload);
-    if (!segs.length) { alert('导入的内容没有可接续的段'); return; }
+    if (!segs.length) { alert(ovT('cs_noSegToResume', '导入的内容没有可接续的段')); return; }
     if (playingForPreview) stopPlayback();
     try { const c = await checkAudio(payload); priorAudioMissing = c.total > 0 && c.missing > 0; }
     catch (e) { priorAudioMissing = !segs.some(sg => sg && (sg.audio || sg.audioBytes || sg.audioBlobUrl)); }
@@ -721,10 +720,10 @@
       const payload = {
         source: { platform: A.name, videoId: A.getVideoId(),
           slug: (typeof A.getSlug === 'function' ? (A.getSlug() || '') : ''),
-          note: 'videoId 仅为推荐源;任意时长≥最大 src 的版本均可复现,用 offset 对齐。' },
+          note: 'videoId is only a hint; any copy at least as long as the largest src can be replayed, use offset to align.' },
         offset: 0,
         segments: priorSegments.map(s => ({
-          audio: s.audio || '<上传此段音频后填入 URL>',
+          audio: s.audio || '<fill in the URL after uploading this audio>',
           audioDuration: +(s.audioDuration || 0).toFixed(3),
           events: s.events
         }))
@@ -813,7 +812,7 @@
         try { const resp = await fetch(u); parts.push(await resp.blob()); } catch (e) {}
         onProg(Math.round(((i + 1) / segs.length) * 20), ovT('ve_fetching', '取回音频…'));
       }
-      if (!parts.length) { onProg(0, ''); notifyPopup({ type: 'exportDone', ok: false, msg: ovT('ve_audioGone', '没有可用音频(临时音频可能已失效)') }); return; }
+      if (!parts.length) { onProg(0, ''); notifyPopup({ type: 'exportDone', ok: false, msg: ovT('ve_audioGone', ovT('cs_noUsableAudio', '没有可用音频(临时音频可能已失效)')) }); return; }
       const audioBlob = await joinWebmParts(parts);
       const r = await ve_build(audioBlob, onProg);
       ed_download(r.blob, exportName('video', 'webm', basePayload.source, savedAt));
@@ -1051,16 +1050,16 @@
     console.log('[RE复现] 开始。诊断日志:' + (window.__reDebugReplay ? '已开启' : '未开启') +
                 '  (开启方法:localStorage.setItem("re_debug_replay","1") 后重新开始复现)');
     const segs = normalizeSegments(payload);
-    if (!segs.length || !segs.some(s => s.events && s.events.length)) { notifyPopup({ type: 'exportDone', ok: false, msg: '没有可复现的事件' }); return; }
+    if (!segs.length || !segs.some(s => s.events && s.events.length)) { notifyPopup({ type: 'exportDone', ok: false, msg: ovT('cs_noEvents', '没有可复现的事件') }); return; }
     if (playingForPreview) stopPlayback();
     if (dualOn) {
       chrome.runtime.sendMessage({ cmd: 'sync_control', action: 'pause' }).catch(() => {});
       stopDualPlayback();
     }
-    notifyPopup({ type: 'loading', on: true, text: '正在检测视频…' });
+    notifyPopup({ type: 'loading', on: true, text: ovT('cs_detecting', '正在检测视频…') });
     const v = await waitForVideo(8000);
     notifyPopup({ type: 'loading', on: false });
-    if (!v) { notifyPopup({ type: 'exportDone', ok: false, msg: '未检测到视频。请确认视频页已打开并开始播放,再点载入。' }); return; }
+    if (!v) { notifyPopup({ type: 'exportDone', ok: false, msg: ovT('cs_noVideoLoad', '未检测到视频。请确认视频页已打开并开始播放,再点载入。') }); return; }
 
     playOffset = payload.offset || 0;
     const _parseId = (typeof A.parseId === 'function') ? A.parseId : null;
@@ -1120,7 +1119,7 @@
     const firstSrc = Math.max(0, events[0].src + playOffset);
     v.playbackRate = events[0].rate || 1;
 
-    notifyPopup({ type: 'loading', on: true, text: '正在解码音频…' });
+    notifyPopup({ type: 'loading', on: true, text: ovT('cs_decoding', '正在解码音频…') });
     notifyPopup({ type: 'mode', mode });
     notifyPopup({ type: 'tick', clock: 0, total: +totalDur.toFixed(2), paused: false, target: 0, actual: 0, drift: 0 });
 
@@ -1129,9 +1128,9 @@
 
     Audio2.teardown();
     Audio2.load(playSegments, (done, all) => {
-      notifyPopup({ type: 'loading', on: true, text: `正在解码音频… ${done}/${all}` });
+      notifyPopup({ type: 'loading', on: true, text: ovT('cs_decoding', '正在解码音频…') + ` ${done}/${all}` });
     }).then(() => {
-      notifyPopup({ type: 'loading', on: true, text: '正在加载 reaction…' });
+      notifyPopup({ type: 'loading', on: true, text: ovT('cs_loading', '正在加载 reaction…') });
       Audio2.setVolume(reactionVolume);
       beginWhenReady();
     }).catch((err) => {
@@ -1305,10 +1304,10 @@
   function parseSegment(buf) {
     const out = { tracks: null, clusters: [], lastEnd: 0 };
     const top = readElement(buf, 0);
-    if (!top || top.id !== ID.EBML) throw new Error('不是 WebM:开头不是 EBML 头');
+    if (!top || top.id !== ID.EBML) throw new Error(ovT('cs_notWebm', '不是 WebM:开头不是 EBML 头'));
     let segStart = top.end;
     const seg = readElement(buf, segStart);
-    if (!seg || seg.id !== ID.Segment) throw new Error('找不到 Segment');
+    if (!seg || seg.id !== ID.Segment) throw new Error(ovT('cs_noSegment', '找不到 Segment'));
     const segEnd = seg.end < 0 ? buf.length : seg.end;
 
     let pos = seg.dataStart;
@@ -1340,7 +1339,7 @@
       if (el.size < 0) break;
       pos = end;
     }
-    if (!out.tracks) throw new Error('找不到 Tracks');
+    if (!out.tracks) throw new Error(ovT('cs_noTracks', '找不到 Tracks'));
     return out;
   }
 
@@ -1395,10 +1394,7 @@
       const gap = logTotal - audioSec;
       if (gap > 10) {
         notifyPopup({ type: 'exportWarn',
-          msg: `注意:音频约 ${audioSec.toFixed(0)} 秒,但操作日志覆盖 ${logTotal.toFixed(0)} 秒,`
-             + `缺少约 ${gap.toFixed(0)} 秒。常见原因:仅用 .json 续录,未包含此前的录音。`
-             + `若直接发布,复现将从缺口处开始错位 —— 请补齐缺失的音频后,`
-             + `通过「剪辑」标签页的「导入 音频+日志」重新打包。` });
+          msg: ovT('cs_audioShortWarn', '注意:音频约 {audio} 秒,但操作日志覆盖 {log} 秒,缺少约 {gap} 秒。常见原因:仅用 .json 续录,未包含此前的录音。若直接发布,复现将从缺口处开始错位 —— 请补齐缺失的音频后,通过「剪辑」标签页的「导入 音频+日志」重新打包。', { audio: audioSec.toFixed(0), log: logTotal.toFixed(0), gap: gap.toFixed(0) }) });
       }
     } catch (e) {  }
   }
@@ -1425,7 +1421,7 @@
       for (const bl of blocks) if (bl.t >= aMs && bl.t < bMs) out.push({ t: Math.round(bl.t - aMs + acc), bl });
       acc += (bMs - aMs);
     }
-    if (!out.length) throw new Error('保留的区间里没有音频帧');
+    if (!out.length) throw new Error(ovT('cs_noAudioFrames', '保留的区间里没有音频帧'));
     const clusters = []; let cur = null;
     for (const o of out) {
       if (!cur || o.t - cur.tc > 30000) { cur = { tc: o.t, blocks: [] }; clusters.push(cur); }
@@ -1714,9 +1710,9 @@
       segments: priorSegments.map(s => ({ audio: s.audio, audioDuration: s.audioDuration, events: s.events }))
     } : null);
     const segs = basePayload ? normalizeSegments(basePayload) : null;
-    if (!segs || !segs.length) { notifyPopup({ type: 'exportDone', ok: false, msg: '没有可导出的内容' }); return; }
+    if (!segs || !segs.length) { notifyPopup({ type: 'exportDone', ok: false, msg: ovT('cs_nothingToExport', '没有可导出的内容') }); return; }
 
-    notifyPopup({ type: 'exportProgress', pct: 0, text: '开始打包…' });
+    notifyPopup({ type: 'exportProgress', pct: 0, text: ovT('cs_packStart', '开始打包…') });
 
     const parts = [];
     for (let i = 0; i < segs.length; i++) {
@@ -1726,19 +1722,19 @@
         const resp = await fetch(u);
         parts.push(await resp.blob());
         notifyPopup({ type: 'exportProgress', pct: Math.round(((i + 1) / segs.length) * 70),
-          text: `取回音频段 ${i + 1}/${segs.length}` });
+          text: ovT('cs_fetchSeg', '取回音频段') + ` ${i + 1}/${segs.length}` });
       } catch (e) { console.log('[Reaction Ember] 音频段 ' + i + ' 取不到(临时音频已失效?):' + String(e && e.message || e)); }
     }
     if (!parts.length) {
       notifyPopup({ type: 'exportProgress', pct: 0, text: '' });
-      notifyPopup({ type: 'exportDone', ok: false, msg: '没有可用音频(临时音频可能已失效)' });
+      notifyPopup({ type: 'exportDone', ok: false, msg: ovT('cs_noUsableAudio', '没有可用音频(临时音频可能已失效)') });
       return;
     }
     const audioBlob = await joinWebmParts(parts);
     await warnIfAudioShort(parts, segs);
     const audioBuf = await audioBlob.arrayBuffer();
 
-    notifyPopup({ type: 'exportProgress', pct: 85, text: '正在打包…' });
+    notifyPopup({ type: 'exportProgress', pct: 85, text: ovT('cs_packing', '正在打包…') });
 
     let accT = 0; const allEvents = [];
     for (const s of segs) {
@@ -1770,12 +1766,11 @@
     document.body.appendChild(a);
     a.click();
     setTimeout(() => { a.remove(); URL.revokeObjectURL(url); }, 1000);
-    notifyPopup({ type: 'exportProgress', pct: 100, text: '完成' });
+    notifyPopup({ type: 'exportProgress', pct: 100, text: ovT('cs_done', '完成') });
     notifyPopup({ type: 'exportDone', ok: true,
       msg: priorAudioMissing
-        ? '已导出 .reaction 文件。注意:本次续录未包含此前的录音,成品音频仅含本次录制的部分。'
-          + '若保留有此前导出的音频文件,可自行拼接后使用「导入 音频+日志」重新打包。'
-        : '已导出 .reaction 文件(含音频+日志)。上传后把直链给 watcher。' });
+        ? ovT('cs_reactionDonePartial', '已导出 .reaction 文件。注意:本次续录未包含此前的录音,成品音频仅含本次录制的部分。若保留有此前导出的音频文件,可自行拼接后使用「导入 音频+日志」重新打包。')
+        : ovT('cs_reactionDone', '已导出 .reaction 文件(含音频+日志)。上传后把直链给 watcher。') });
   }
 
   async function checkAudio(payload) {
@@ -1844,30 +1839,30 @@
       segments: priorSegments.map(s => ({ audio: s.audio, audioDuration: s.audioDuration, events: s.events }))
     } : null);
     const segs = basePayload ? normalizeSegments(basePayload) : null;
-    if (!segs || !segs.length) { notifyPopup({ type: 'exportDone', ok: false, msg: '没有可导出的音频' }); return; }
-    notifyPopup({ type: 'exportProgress', pct: 0, text: '取回音频…' });
+    if (!segs || !segs.length) { notifyPopup({ type: 'exportDone', ok: false, msg: ovT('cs_noAudioToExport', '没有可导出的音频') }); return; }
+    notifyPopup({ type: 'exportProgress', pct: 0, text: ovT('cs_fetchAudio', '取回音频…') });
     const parts = [];
     for (let i = 0; i < segs.length; i++) {
       const u = segs[i].audio;
       if (!u || !/^(https?|blob):/.test(u)) continue;
       try { const resp = await fetch(u); parts.push(await resp.blob());
-        notifyPopup({ type: 'exportProgress', pct: Math.round(((i + 1) / segs.length) * 80), text: `音频段 ${i + 1}/${segs.length}` });
+        notifyPopup({ type: 'exportProgress', pct: Math.round(((i + 1) / segs.length) * 80), text: ovT('cs_audioSeg', '音频段') + ` ${i + 1}/${segs.length}` });
       } catch (e) {}
     }
-    if (!parts.length) { notifyPopup({ type: 'exportProgress', pct: 0, text: '' }); notifyPopup({ type: 'exportDone', ok: false, msg: '没有可用音频(临时音频可能已失效)' }); return; }
+    if (!parts.length) { notifyPopup({ type: 'exportProgress', pct: 0, text: '' }); notifyPopup({ type: 'exportDone', ok: false, msg: ovT('cs_noUsableAudio', '没有可用音频(临时音频可能已失效)') }); return; }
     const audioBlob = await joinWebmParts(parts);
     const url = URL.createObjectURL(audioBlob);
     const a = document.createElement('a');
     a.href = url; a.download = exportName('audio', 'webm', basePayload.source, savedAt);
     document.body.appendChild(a); a.click();
     setTimeout(() => { a.remove(); URL.revokeObjectURL(url); }, 1000);
-    notifyPopup({ type: 'exportProgress', pct: 100, text: '完成' });
-    notifyPopup({ type: 'exportDone', ok: true, msg: '已导出纯音频(webm)。可发到 B站/YouTube 作 reaction 视频的声音。' });
+    notifyPopup({ type: 'exportProgress', pct: 100, text: ovT('cs_done', '完成') });
+    notifyPopup({ type: 'exportDone', ok: true, msg: ovT('cs_audioDone', '已导出纯音频(webm)。可发到 B站/YouTube 作 reaction 视频的声音。') });
   }
 
   async function exportLog() {
     const flat = await getFlatEvents();
-    if (!flat.events.length) { notifyPopup({ type: 'exportDone', ok: false, msg: '没有可导出的操作日志' }); return; }
+    if (!flat.events.length) { notifyPopup({ type: 'exportDone', ok: false, msg: ovT('cs_noLogToExport', '没有可导出的操作日志') }); return; }
     const out = {
       v: 1,
       mode: 'dual',
@@ -1883,7 +1878,7 @@
     document.body.appendChild(a);
     a.click();
     setTimeout(() => { a.remove(); URL.revokeObjectURL(url); }, 1000);
-    notifyPopup({ type: 'exportDone', ok: true, msg: '已导出日志 JSON。双标签模式下,把它给观看者粘贴。' });
+    notifyPopup({ type: 'exportDone', ok: true, msg: ovT('cs_logDone', '已导出日志 JSON。双标签模式下,把它给观看者粘贴。') });
   }
 
   function ed_expectedSrc(evs, clock) {
@@ -2001,7 +1996,7 @@
       notifyPopup({ type: 'ed_loaded', total: ED.total, hasAudio: !!ED.audioBytes, events: ED.events.length, evPoints, waveform,
                     logDur: ED.logDur, audioDur: ED.audioDur });
     } catch (e) {
-      notifyPopup({ type: 'ed_error', msg: '导入失败:' + (e && e.message || e) });
+      notifyPopup({ type: 'ed_error', msg: ovT('cs_importFail', '导入失败:') + (e && e.message || e) });
     }
   }
 
@@ -2055,19 +2050,19 @@
 
   async function ed_startPreview(startT) {
     if (ED.previewStarting || ed_previewRunning()) return;
-    if (mode === 'recording' || mode === 'paused') { notifyPopup({ type: 'ed_error', msg: '录制中不能预览' }); return; }
+    if (mode === 'recording' || mode === 'paused') { notifyPopup({ type: 'ed_error', msg: ovT('cs_noPreviewWhileRec', '录制中不能预览') }); return; }
     if (dualOn || mode === 'playing') { notifyPopup({ type: 'ed_error', msg: ovT('edit_stopReplayFirst', '复现进行中。请先到「复现」标签点「■ 停止复现」,再预览。') }); return; }
     const v = getVideo();
-    if (!v) { notifyPopup({ type: 'ed_error', msg: '未检测到视频。请在原片页打开剪辑工具再预览' }); return; }
+    if (!v) { notifyPopup({ type: 'ed_error', msg: ovT('cs_noVideoPreview', '未检测到视频。请在原片页打开剪辑工具再预览') }); return; }
     const evs = ed_buildEvents();
-    if (!evs.length) { notifyPopup({ type: 'ed_error', msg: '没有可预览的事件' }); return; }
+    if (!evs.length) { notifyPopup({ type: 'ed_error', msg: ovT('cs_noPreviewEvents', '没有可预览的事件') }); return; }
     ED.previewStarting = true;
     try {
       let buf = null, actx = null;
       if (ED.audioBytes) {
-        notifyPopup({ type: 'ed_busy', text: '正在准备预览音频…' });
+        notifyPopup({ type: 'ed_busy', text: ovT('cs_prepPreview', '正在准备预览音频…') });
         try { buf = await ed_previewBuffer(); }
-        catch (e) { notifyPopup({ type: 'ed_error', msg: '预览音频准备失败:' + (e && e.message || e) }); return; }
+        catch (e) { notifyPopup({ type: 'ed_error', msg: ovT('cs_previewAudioFail', '预览音频准备失败:') + (e && e.message || e) }); return; }
         try {
           const AC = window.AudioContext || window.webkitAudioContext;
           actx = new AC();
@@ -2169,7 +2164,7 @@
                   bNew: ED.markB != null ? ed_oldToNew(ED.markB) : null });
   }
   function ed_cut(mode) {
-    if (ED.markA == null || ED.markB == null) { notifyPopup({ type: 'ed_error', msg: '请先标记 A 和 B 两点' }); return; }
+    if (ED.markA == null || ED.markB == null) { notifyPopup({ type: 'ed_error', msg: ovT('cs_markABFirst', '请先标记 A 和 B 两点') }); return; }
     const lo = Math.min(ED.markA, ED.markB), hi = Math.max(ED.markA, ED.markB);
     const prevKeep = ED.keep;
     ED.history.push(ED.keep.map(s => s.slice()));
@@ -2204,7 +2199,7 @@
   }
 
   async function ed_buildPCM(onProg) {
-    onProg(8, '解码音频…');
+    onProg(8, ovT('cs_decodingShort', '解码音频…'));
     const AC = window.AudioContext || window.webkitAudioContext;
     const ctx = new AC();
     const decoded = await ctx.decodeAudioData(ED.audioBytes.slice(0).buffer);
@@ -2215,9 +2210,9 @@
       return [s0, s1];
     });
     const totalSamples = ranges.reduce((n, [s0, s1]) => n + (s1 - s0), 0);
-    if (totalSamples <= 0) { ctx.close(); throw new Error('保留的区间里没有音频(可能全剪掉了,或区间落在音频之外)'); }
+    if (totalSamples <= 0) { ctx.close(); throw new Error(ovT('cs_noAudioKept', '保留的区间里没有音频(可能全剪掉了,或区间落在音频之外)')); }
     const outBuf = ctx.createBuffer(ch, totalSamples, sr);
-    onProg(30, '拼接片段…');
+    onProg(30, ovT('cs_joining', '拼接片段…'));
     for (let c = 0; c < ch; c++) {
       const src = decoded.getChannelData(c);
       const dst = outBuf.getChannelData(c);
@@ -2256,19 +2251,19 @@
     if (!ED.audioBytes) return null;
     if (isWebmBytes(ED.audioBytes)) {
       try {
-        onProg(20, '按帧剪辑(不重新编码)…');
+        onProg(20, ovT('cs_frameCut', '按帧剪辑(不重新编码)…'));
         const r = cutWebmLossless(ED.audioBytes, ED.keep);
-        onProg(92, '打包…');
+        onProg(92, ovT('cs_packingShort', '打包…'));
         return { blob: new Blob([r.bytes], { type: 'audio/webm' }), ext: 'webm' };
       } catch (e) {
         console.log('[Reaction Ember] 按帧剪辑失败,退回解码写 WAV:' + String(e && e.message || e));
       }
     }
     const { ctx, outBuf, sr, ch, totalSamples } = await ed_buildPCM(onProg);
-    onProg(60, '写入 WAV…');
+    onProg(60, ovT('cs_writingWav', '写入 WAV…'));
     const blob = ed_encodeWAV(outBuf, sr, ch, totalSamples);
     ctx.close();
-    onProg(92, '打包…');
+    onProg(92, ovT('cs_packingShort', '打包…'));
     return { blob, ext: 'wav' };
   }
 
@@ -2300,13 +2295,13 @@
   }
 
   async function ed_export(kind) {
-    if (!ED.keep.length) { notifyPopup({ type: 'ed_exportDone', ok: false, msg: '没有可导出的内容' }); return; }
+    if (!ED.keep.length) { notifyPopup({ type: 'ed_exportDone', ok: false, msg: ovT('cs_nothingToExport', '没有可导出的内容') }); return; }
     const onProg = (pct, text) => notifyPopup({ type: 'ed_exportProgress', pct, text });
     try {
       const newEvents = ed_buildEvents();
       const newTotal = ed_keepDur(ED.keep);
       let audioBlob = null, ext = 'webm';
-      if (ED.audioBytes) { onProg(0, '准备…'); const r = await ed_buildAudioBlob(onProg); audioBlob = r.blob; ext = r.ext; }
+      if (ED.audioBytes) { onProg(0, ovT('cs_preparing', '准备…')); const r = await ed_buildAudioBlob(onProg); audioBlob = r.blob; ext = r.ext; }
 
       const edSource = ED.source || { platform: A.name, videoId: A.getVideoId() };
       const rec = await loadSessionRecord();
@@ -2326,8 +2321,8 @@
         if (audioBlob) ed_download(audioBlob, exportName('edited-audio', ext, edSource, edAt));
         const logObj = { v: 1, mode: 'dual', duration: +newTotal.toFixed(3), source: edSource, events: newEvents };
         ed_download(new Blob([JSON.stringify(logObj)], { type: 'application/json' }), exportName('edited-log', 'json', edSource, edAt));
-        onProg(100, '完成');
-        notifyPopup({ type: 'ed_exportDone', ok: true, msg: `已导出 音频(${ext})+ 日志(json)。` });
+        onProg(100, ovT('cs_done', '完成'));
+        notifyPopup({ type: 'ed_exportDone', ok: true, msg: ovT('cs_edDoneAudio', '已导出 音频({ext})+ 日志(json)。', { ext }) });
       } else {
         const audioBuf = audioBlob ? await audioBlob.arrayBuffer() : new ArrayBuffer(0);
         const meta = { v: 1, source: edSource, offset: 0,
@@ -2337,11 +2332,11 @@
         dv.setUint8(0, 0x52); dv.setUint8(1, 0x58); dv.setUint8(2, 0x4E); dv.setUint8(3, 0x31);
         dv.setUint32(4, metaBytes.byteLength, true);
         ed_download(new Blob([header, metaBytes, audioBuf], { type: 'application/octet-stream' }), exportName('edited', 'reaction', edSource, edAt));
-        onProg(100, '完成');
-        notifyPopup({ type: 'ed_exportDone', ok: true, msg: '已导出剪辑后的 .reaction 文件。' });
+        onProg(100, ovT('cs_done', '完成'));
+        notifyPopup({ type: 'ed_exportDone', ok: true, msg: ovT('cs_edDoneReaction', '已导出剪辑后的 .reaction 文件。') });
       }
     } catch (e) {
-      notifyPopup({ type: 'ed_exportDone', ok: false, msg: '导出失败:' + (e && e.message || e) });
+      notifyPopup({ type: 'ed_exportDone', ok: false, msg: ovT('cs_exportFail', '导出失败:') + (e && e.message || e) });
     }
   }
   function ed_download(blob, name) {
@@ -2388,11 +2383,11 @@
 
   async function loadReactionFile(url, offsetOverride) {
     url = normalizeFileUrl((url || '').trim());
-    if (!url) { fail('请先粘贴 .reaction 文件的链接'); return; }
-    if (!/^https?:\/\//.test(url)) { fail('链接格式无效,需以 http:// 或 https:// 开头'); return; }
+    if (!url) { fail(ovT('cs_dlPasteFirst', '请先粘贴 .reaction 文件的链接')); return; }
+    if (!/^https?:\/\//.test(url)) { fail(ovT('cs_dlBadUrl', '链接格式无效,需以 http:// 或 https:// 开头')); return; }
 
     try { chrome.storage.local.set({ rs_lastUrl: url }); } catch (e) {}
-    notifyPopup({ type: 'loading', on: true, text: '正在下载 .reaction 文件…' });
+    notifyPopup({ type: 'loading', on: true, text: ovT('cs_downloading', '正在下载 .reaction 文件…') });
     notifyPopup({ type: 'dlProgress', pct: 0 });
 
     function fail(msg) {
@@ -2404,9 +2399,9 @@
     try {
       const r = await fetch(url);
       if (!r.ok) {
-        if (r.status === 404) { fail('文件不存在(404)。请检查链接是否正确、文件是否已删除。'); return; }
-        if (r.status === 403) { fail('无权访问(403)。该仓库或文件可能为私有,请设为公开。'); return; }
-        fail(`下载失败(HTTP ${r.status})。请检查链接。`); return;
+        if (r.status === 404) { fail(ovT('cs_dl404', '文件不存在(404)。请检查链接是否正确、文件是否已删除。')); return; }
+        if (r.status === 403) { fail(ovT('cs_dl403', '无权访问(403)。该仓库或文件可能为私有,请设为公开。')); return; }
+        fail(ovT('cs_dlHttp', '下载失败(HTTP {status})。请检查链接。', { status: r.status })); return;
       }
       contentType = r.headers.get('content-type') || '';
       bytes = await r.arrayBuffer();
@@ -2414,27 +2409,25 @@
     } catch (eDirect) {
       try {
         const resp = await chrome.runtime.sendMessage({ cmd: 'fetchAudioB64', url }).catch(()=>{});
-        if (!resp) { fail('扩展后台无响应,请重新加载扩展后重试。'); return; }
-        if (!resp.ok || !resp.b64) { fail('下载失败:' + (resp.error || '网络错误') + '。请检查链接和网络连接。'); return; }
+        if (!resp) { fail(ovT('cs_dlNoBg', '扩展后台无响应,请重新加载扩展后重试。')); return; }
+        if (!resp.ok || !resp.b64) { fail(ovT('cs_dlFailPrefix', '下载失败:') + (resp.error || ovT('cs_netErr', '网络错误')) + ovT('cs_dlFailSuffix', '。请检查链接和网络连接。')); return; }
         bytes = base64ToArrayBuffer(resp.b64);
       } catch (e) {
-        fail('下载失败,可能是网络问题或链接无法访问。'); return;
+        fail(ovT('cs_dlFailNet', '下载失败,可能是网络问题或链接无法访问。')); return;
       }
     }
 
-    if (!bytes || bytes.byteLength < 8) { fail('下载到的文件为空或不完整,请重试。'); return; }
+    if (!bytes || bytes.byteLength < 8) { fail(ovT('cs_dlEmpty', '下载到的文件为空或不完整,请重试。')); return; }
 
     const dv = new DataView(bytes);
     const magic = String.fromCharCode(dv.getUint8(0), dv.getUint8(1), dv.getUint8(2), dv.getUint8(3));
     if (magic !== 'RXN1') {
       if (/text\/html/.test(contentType) || magic === '<!DO' || magic === '<htm' || magic[0] === '<') {
-        fail('这是网页链接,不是文件直链。请使用文件的 Raw 直链(GitHub 页面点击 Raw 按钮获取),或确认链接直接指向 .reaction 文件。');
+        fail(ovT('cs_dlHtml', '这是网页链接,不是文件直链。请使用文件的 Raw 直链(GitHub 页面点击 Raw 按钮获取),或确认链接直接指向 .reaction 文件。'));
       } else if (looksLikeJsonLog(bytes, contentType)) {
-        fail('这是 .json 日志文件,仅包含操作时间轴、不含解说音频,直链模式无法播放声音。'
-           + '如需复现,请使用 .reaction 直链;若只有日志,可将其内容粘贴到「复现」标签页的'
-           + '「高级:手动粘贴 JSON」框中。');
+        fail(ovT('cs_dlJson', '这是 .json 日志文件,仅包含操作时间轴、不含解说音频,直链模式无法播放声音。如需复现,请使用 .reaction 直链;若只有日志,可将其内容粘贴到「复现」标签页的「高级:手动粘贴 JSON」框中。'));
       } else {
-        fail('不是有效的 .reaction 文件(可能链接指向了别的文件,或文件已损坏)。');
+        fail(ovT('cs_dlNotReaction', '不是有效的 .reaction 文件(可能链接指向了别的文件,或文件已损坏)。'));
       }
       return;
     }
@@ -2448,10 +2441,10 @@
       if (!meta.events || !meta.events.length) throw new Error('无事件');
       var audioBytes = bytes.slice(8 + metaLen);
     } catch (e) {
-      fail('文件已损坏或格式不完整,无法解析。请让对方重新导出。'); return;
+      fail(ovT('cs_dlCorrupt', '文件已损坏或格式不完整,无法解析。请让对方重新导出。')); return;
     }
     if (!audioBytes || audioBytes.byteLength < 100) {
-      fail('文件里的音频缺失或损坏,请让对方重新导出。'); return;
+      fail(ovT('cs_dlNoAudio', '文件里的音频缺失或损坏,请让对方重新导出。')); return;
     }
 
     if (meta.source && meta.source.platform && meta.source.platform !== A.name) {
@@ -2483,9 +2476,11 @@
     return dualOn ? dualMasterPaused() : playPaused;
   }
 
-  function ovT(key, zhFallback) {
-    try { if (window.i18n && typeof window.i18n.t === 'function') return window.i18n.t(key); } catch (e) {}
-    return zhFallback;
+  function ovT(key, zhFallback, vars) {
+    let s = zhFallback;
+    try { if (window.i18n && typeof window.i18n.t === 'function') s = window.i18n.t(key); } catch (e) {}
+    if (vars) for (const k in vars) s = s.split('{' + k + '}').join(vars[k]);
+    return s;
   }
   let renderOverlayText = () => {};
 
@@ -2524,7 +2519,7 @@
       '<div id="__rs_ov_head" style="display:flex;align-items:center;gap:8px;cursor:move;font-size:12px;color:#9a8e82">' +
         '<span style="color:#e8743b;font-weight:600">◉ Reaction Ember</span>' +
         '<span id="__rs_ov_status" style="margin-left:auto"></span>' +
-        '<span id="__rs_ov_fade" title="调整透明度" style="cursor:pointer;padding:0 4px;font-size:13px;user-select:none">◐</span>' +
+        '<span id="__rs_ov_fade" title="' + ovT('ov_fadeTitle', '调整透明度') + '" style="cursor:pointer;padding:0 4px;font-size:13px;user-select:none">◐</span>' +
         '<span id="__rs_ov_close" style="cursor:pointer;padding:0 4px;font-size:14px">✕</span>' +
       '</div>' +
       '<div style="display:flex;align-items:center;gap:10px">' +
@@ -2533,7 +2528,7 @@
         '<input id="__rs_ov_seek" type="range" min="0" max="1000" value="0" style="flex:1;cursor:pointer;accent-color:#e8743b">' +
         '<span id="__rs_ov_tot" style="font-size:12px;font-variant-numeric:tabular-nums;min-width:42px">0:00</span>' +
       '</div>' +
-      '<div id="__rs_ov_grip" title="拖动调整宽度" style="position:absolute;right:2px;bottom:2px;' +
+      '<div id="__rs_ov_grip" title="' + ovT('ov_gripTitle', '拖动调整宽度') + '" style="position:absolute;right:2px;bottom:2px;' +
         'width:14px;height:14px;cursor:ew-resize;opacity:.45">' +
         '<svg viewBox="0 0 14 14" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round">' +
         '<path d="M13 5 5 13M13 9 9 13"/></svg>' +
@@ -3073,17 +3068,17 @@
     holdPausedStop(); hidePageBanner();
     dualEvents = Array.isArray(events) ? events.slice().sort((a, b) => a.t - b.t) : [];
     dualOffset = +offset || 0;
-    if (!dualEvents.length) { notifyPopup({ type: 'exportDone', ok: false, msg: '没有可复现的事件(JSON 为空)' }); return; }
+    if (!dualEvents.length) { notifyPopup({ type: 'exportDone', ok: false, msg: ovT('cs_noEventsJson', '没有可复现的事件(JSON 为空)') }); return; }
     if (playingForPreview || (mode === 'playing' && !dualOn)) stopPlayback();
     if (dualOn) stopDualPlayback();
     dualShortNoticed = false; dualEndNoticed = false;
     dualBVid = ''; dualBSwitchNoticed = false;
     resetPartState();
 
-    notifyPopup({ type: 'loading', on: true, text: '正在检测原片视频…' });
+    notifyPopup({ type: 'loading', on: true, text: ovT('cs_detectOrig', '正在检测原片视频…') });
     const v = await waitForVideo(8000);
     notifyPopup({ type: 'loading', on: false });
-    if (!v) { notifyPopup({ type: 'exportDone', ok: false, msg: '未检测到原片视频。请确认原片已打开并开始播放。' }); return; }
+    if (!v) { notifyPopup({ type: 'exportDone', ok: false, msg: ovT('cs_noOrigVideo', '未检测到原片视频。请确认原片已打开并开始播放。') }); return; }
 
     chrome.runtime.sendMessage({ cmd: 'sync_beMaster' }).catch(()=>{});
 
